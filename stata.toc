@@ -1,0 +1,3 @@
+v 3
+d Distributional difference-in-differences
+p ddid Distributional DiD, version 0.8.1-20261130

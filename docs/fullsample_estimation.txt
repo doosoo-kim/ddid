@@ -1,0 +1,116 @@
+FULL-SAMPLE ESTIMATION WITHOUT CROSS-FITTING -- ddid v0.8.1
+Companion paper dated November 30, 2026
+
+1. Choosing the fitting sample
+
+Specify nocrossfit, or equivalently folds(1), for regular Sieve Gaussian (SG)
+and Flexible DiD (F). The mean, residual log-variance and F propensity fits use
+all eligible source observations in the declared comparison; evaluation uses
+the same analysis sample. The default is two folds. A fitting failure never
+causes an automatic switch. nocrossfit conflicts with folds(2) or more.
+
+  ddid y x1 x2, group(d) time(t) id(id) method(all) nocrossfit ///
+      outcome(continuous) band(studentized) qttmethod(auto) reps(999)
+
+This may help when splitting leaves too few treated observations or too few
+observations supporting a spline column. It does not restore overlap, resolve
+rank deficiency, validate a working model or justify pooling different cohorts.
+G, L, KW and the known finite-cell path already use full-sample fits.
+An unsplit combined call may retain observations that a balanced split would
+exclude. Compare the retained samples before attributing a change to fitting.
+
+2. What uncertainty is retained
+
+One common multiplier per original panel acts on its complete centered
+estimated influence. The vector includes evaluation, mean fitting, residual
+variance fitting, F's propensity fitting and the treated-share denominator.
+Both dates of the panel use the same multiplier. Fitting and evaluation on the
+same observations retain their covariance through this complete vector.
+Holding nuisances at their estimates in multiplier draws does not mean that
+their estimation uncertainty is ignored. Original fitted residuals are not
+treated as observed data with no first-stage error.
+
+3. Fixed working specifications in the companion paper
+
+The corollary 'Fixed working specifications' allows a fixed-dimensional SG/F
+basis whose population score root eta_dagger need not be correctly specified.
+For source cell (d,t), A=1{D=d}, residual epsilon=Y_t-m_dt(X;eta), moment
+basis B and propensity basis R, stack the panel scores
+
+  A B epsilon,
+  A B (epsilon^2 / v_dt(X;eta) - 1),
+  R {D - e(X;eta)}                         [F, once per panel].
+
+Let Gamma=-E[partial s(W;eta_dagger)/partial eta'] and let t_a,y be the raw
+SG or F numerator. With p=P(D=1), the working curve is
+T_a_dagger(y)=E[t_a,y(eta_dagger)]/p. Its influence is
+
+  {t_a,y(eta_dagger) - D T_a_dagger(y)
+       + d_a(y)' Gamma^(-1) s(W;eta_dagger)} / p,
+  d_a(y) = partial E[t_a,y(eta)] / partial eta at eta_dagger.
+
+The mean-to-variance block of Gamma includes
+2 E[A B B' epsilon/v_dt]. This block need not vanish under misspecification;
+the software retains it. Likewise F's propensity derivative differentiates
+the actual odds weight e/(1-e), rather than substituting an identity that
+requires a correctly specified propensity model.
+
+Sufficient conditions include iid panels, nonzero treatment shares, bounded
+fixed regressors, finite fourth source moments, an interior consistent score
+root, a nonsingular population Jacobian, score error o_p(N^(-1/2)), and
+population working predictions separated from numerical stabilization bounds.
+Regular F also needs bounded, uniformly continuous local source conditional
+densities at its transformed cutoffs. The draft provides plug-in feasibility
+using a suitable kernel and shrinking bandwidth for the derivative loadings.
+
+Under correct nuisance models and the identifying restrictions, SG targets
+the Gaussian mixture and F targets the untreated CDF. More generally the
+reported target is the clipped and rearranged working curve on the declared
+shaping domain. A confidence band for that working target does not imply
+coverage of the causal distribution or QTT.
+
+4. Shape correction and quantiles
+
+Joint raw CDF bands may be clipped and rearranged endpoint by endpoint, which
+covers the corresponding shaped working target even if the raw working curve
+is signed or nonmonotone. A CDF-cone intersection is justified only when the
+raw population target is known to be a CDF. Numerical shape correction cannot
+make an incorrect identifying assumption true.
+
+Direct continuous-QTT expansion additionally requires regular interior
+crossings, continuous positive local marginal slopes, the draft's separation
+conditions for signed working curves, positive QTT scales, and feasible joint
+influence/density estimation. Indirect transformed-draw calibration has the
+same first-order regularity requirements. Neither is justified simply because
+the computed standard errors are positive.
+
+For irregular or discrete crossings use justified joint CDF bands and invert
+them, respecting known support and open tail bounds. A finite-cell estimator
+has its own support and transformed-cutpoint conditions.
+
+5. Growing bases and specification choice
+
+The growing-sieve results use the declared cross-fitting and approximation,
+Gram-normalization, moment, loading and entropy conditions. They are not a
+blanket theorem for every unsplit increasing sequence of polynomials or
+splines. An unsplit growing sieve needs additional same-sample remainder and
+feasible-influence arguments. No option checks these population conditions.
+
+Fixed full-sample spaces are useful for the paper's empirical specification
+comparisons. A fixed 19-term spline is a working model, not a claim that
+approximation error has disappeared. Prespecify a space or freeze one selected
+on an independent design/pilot sample. Same-sample tuning and active basis
+reductions need their own inference justification.
+
+6. Metadata and compatibility
+
+Inspect e(crossfit), e(folds), e(nuisance_sample), e(sieve_selection) and
+e(numerical_diagnostics). Prepared jobs retain the fitting mode; multiplier
+workers do not create new folds or refit nuisance models. Internal fold code
+zero denotes intentional full-sample fitting. Installing v0.8.1 does not
+change existing jobs frozen under an older release.
+
+vce(bootstrap) remains an explicit legacy full-refit option. Its availability
+does not make it the bootstrap established as the main choice in the companion paper.
+Repeated cross sections require their own sampling and stationarity conditions;
+the panel theorem is not automatically a repeated-cross-section theorem.

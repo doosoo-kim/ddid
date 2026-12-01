@@ -1,0 +1,209 @@
+DDID v0.8.1 -- REFERENCE GUIDE
+See the illustrated reference in ddid_user_guide.pdf and help ddid for the complete option table.
+
+ESTIMATORS
+method(gaussian), now the default: G, Gaussian QMLE moment fits and Gaussian
+CDF imputation averaged over treated covariates.
+method(sieve_gaussian): SG, flexible mean/residual-log-variance regressions
+but the same Gaussian shape restriction; no propensity fit is needed.
+method(flexible_link): L, G's parametric moment specification and a common
+standardized untreated postperiod empirical distribution.
+method(flexible): F, three standardized source distributions with DDID signs,
+flexible moments and fitted propensity odds.
+method(all): G, SG, L, F. method(both): G,F. method(finite_all): L,F.
+method(kw): legacy raw-outcome Kim-Wooldridge comparator, requested explicitly.
+method() also accepts an explicit space-separated list of distinct method
+names, e.g. method(gaussian sieve_gaussian). All pair() methods must be in it.
+
+DATA AND SAMPLING
+The main draft is a two-date panel result. group() must be 0/1; time() has
+two numeric dates. id() identifies panels. Use pretreatment covariate values
+repeated over dates. No estimation weights are supported.
+Without id() the compatibility interface uses repeated cross sections;
+sampling(fixedwave) treats wave sizes as fixed. It requires sampling and
+stationarity assumptions not implied by the draft's panel theorem.
+
+MOMENT AND PROPENSITY MODELS
+gvars() controls G/L moment regressors. moments() controls SG/F mean and
+variance regressors. pscore() controls F/KW propensity regressors. Omitted
+lists use positional covariates. Factor variables are expanded before fitting.
+varmethod(residual) is the SG/F default and the current paper's specification.
+varmethod(rawmoment) is legacy replication only; negative predicted variances
+can occur. Failed residual fits never switch automatically to rawmoment.
+See variance_option.txt for scores, numerical checks, and references.
+
+FITTING SAMPLE
+folds(2) is the regular SG/F default. nocrossfit or folds(1) selects full-sample
+fitting. More than one fold conflicts with nocrossfit. G/L/KW and the finite-
+cell route are already unsplit. Inspect e(crossfit), e(folds) and
+e(nuisance_sample). Fixed unsplit working regressions may be misspecified;
+their shaped population score-root targets are covered under the draft's
+conditions. Growing unsplit sieves need additional arguments.
+
+AUTOMATIC BASES
+sieve() lists continuous covariates; categorical() lists categorical blocks.
+basis(polynomial) is the default; basis(spline) uses linear truncated-power
+hinges; basis(bspline) uses fixed-order B-splines. splineorder(4) means cubic.
+structure(tensor) includes the declared products; structure(additive) restricts
+nuisances to additive spans. Neither structure is chosen from fit statistics.
+mdegree()/pdegree() build complete polynomial spaces. mlevel()/plevel() build
+complete fixed meshes. Both role-specific degrees/levels must be specified.
+sievebounds() supplies fixed bounds for continuous regressors. B-spline
+fits require every included value to be inside the declared bounds.
+Polynomial and linear-hinge bases extrapolate outside supplied bounds.
+Inspect e(sieve_N_outside) when using fixed bounds.
+Complete dimensions are derived and cannot be mixed with mdimension() or
+pdimension(). Legacy dimension-indexed prefixes remain available. Their
+default dimension is a sample-size rule, not CV/AIC/BIC selection.
+reduction(none) is the complete-space/explicit-basis default. An explicitly
+allowed rank/separation reduction may leave an incomplete span. Its inferential
+validity requires that selection become inactive or have separate justification.
+Inspect e(sieve_mmapping), e(sieve_pmapping), e(sieve_design) and
+e(sieve_selection); empirical rank is not a proof of population conditions.
+
+INFERENCE CHOICES
+vce(multiplier) is default and main. One common independent standard-normal
+multiplier per panel acts on every date, threshold, method and comparison.
+vce(bootstrap) is an explicit legacy full-refit alternative.
+band(cdf) is default: studentized joint factual/counterfactual CDF calibration,
+endpoint clipping/rearrangement, restricted inversion and differencing.
+band(studentized) requires outcome(continuous). qttmethod(auto) uses direct
+linearized QTT influences for F, indirect perturbed-CDF inversion for G/SG/L/KW.
+An explicit qttmethod(direct) or (indirect) chooses the same calibration for
+the requested methods. Paired auto is direct under multiplier inference;
+legacy refit auto is indirect. Direct requires multiplier inference.
+For direct QTTs the standard error is the Euclidean norm of the centered
+panel quantile influences divided by the panel count. For a pair the norm
+uses within-panel influence differences. The multiplier maximum supplies
+the critical value. Indirect QTT scales use the standard deviations of the
+inverted draws.
+bandwidth() controls the kernel loading calculation for regular L/F CDF
+influences. densitybandwidth() separately controls the continuous marginal
+slope estimate used by direct quantile linearization.
+reps(999) is default; reps(0) returns points only. level() sets confidence
+level. seed() is reproducible and calling RNG state is restored.
+
+PAIRED COMPARISONS
+pair(method_a method_b) requires two distinct requested estimators. It reports
+first minus second, per report. QTT pairing cancels the common factual
+quantile and retains covariance of counterfactual estimates.
+pairband(cdf|studentized) defaults to band(). Select it separately for a
+regular counterfactual QTT contrast when individual QTTs have irregular factual
+quantiles: band(cdf) pairband(studentized). Known support requires pairband(cdf).
+tolerance(#) is a positive scalar QTT margin in outcome units;
+cdftolerance(#) is a positive scalar CDF margin in probability units.
+Assess agreement on the full QTT calibration grid or the common CDF reporting
+grid, not just printed quantiles.
+Each individual and paired band has its own calibration family. No cross-
+report or all-method joint coverage claim follows from separate bands.
+
+DOMAINS AND NUMERICAL GRIDS
+ypercentiles(2.5 97.5) is the default for each reported factual/counterfactual
+marginal. yrange(lo hi) instead fixes common outcome endpoints. They cannot
+be combined. Domains and grids are frozen for resampling.
+CDF shaping and calibration use the full computational outcome grid; the
+fitted marginal domains restrict inversion/reporting. Their distinct roles
+should be retained when interpreting changes in critical values or tail bounds.
+grid() gives explicit outcome nodes; ngrid(101) is the regular-grid default.
+Domain endpoints are included. Dense-grid refinement is the user's task;
+the numerical default is not an accuracy theorem.
+qrange(.05 .95) controls the percentile interval. quantiles() controls printed
+points. With no qrange(), custom quantiles() imply their minimum/maximum
+interval; with qrange(), all printed points must lie inside it.
+qtgrid() controls continuous QTT calibration; default 201 nodes plus printed
+quantiles. A custom mesh must span and stay within the declared interval.
+An ordinary-quantile bound outside an unknown tail is open. Restricted point
+inversion cannot create information about tails. Outward grid corrections
+are needed for nodal CDF bands; interpolation alone is insufficient.
+Continuous point quantiles use the same linear interpolation for band(cdf)
+and band(studentized), so band choice does not change their fitted point values.
+Known-support point quantiles use the step inverse. For G/SG with
+outcome(discrete) but no support() declaration, factual point quantiles use
+first-crossing grid nodes and Gaussian-proxy counterfactuals interpolate.
+Include all observed factual atoms in grid() for exact bracketed empirical
+factual quantiles; otherwise that factual inverse is a grid approximation.
+Marginal e(q_l) already includes the outward mesh correction. Form QTT limits
+by subtracting opposite returned marginal endpoints; do not pad them again.
+See e(domains), e(qtruncated), e(qtt_mesh_padding) and inference.txt.
+
+KNOWN FINITE SUPPORT
+outcome(discrete) support(...) band(cdf) retains the complete common known
+support, including zero masses. It is incompatible with grid(), yrange() and
+ypercentiles(). Use L/F; G/SG are continuous proxy distributions.
+F requires finitely many baseline covariate cells, positive cell probabilities
+in both groups and positive source variances. It uses saturated cell fits and
+adaptive separated cutpoints. finiteradius() is the separation threshold;
+the default is .05*minimum_support_gap*N^(-1/3).
+L uses the parametric moment specification and common standardized law;
+continuous covariates are allowed under uniform midpoint-classification
+stability. Both donor and recipient empirical contributions enter its influence.
+L does not automatically saturate numeric covariates: specify i.cell or
+full categorical interactions such as i.x##i.z for saturated L moments.
+Numeric cell with three or more values otherwise imposes parametric G/L
+moments. F automatically groups the joint values on its finite-support path.
+No equality grouping of close cumulative levels is used. Invert jointly valid
+CDF bounds on support points for quantile jumps. No direct discrete-QTT
+bootstrap or exact finite-sample nominal-coverage claim is made.
+Removed options: band(jointregion), band(finite), jointgrid(), jointridge(), finiteeta().
+
+STAGGERED COMPARISONS AND AGGREGATION
+cohort() gives first treatment date; zero means never treated. controls(notyet)
+is default; controls(never) uses only never-treated panels. With regular annual
+observations the latest available pre-adoption baseline is g-1. comparisons()
+can explicitly provide rows (cohort,target,baseline); baseline() overrides with
+a common date. Check actual retained dates if the panel has gaps.
+aggregate(overall|event|cohort|calendar|none) controls reporting. Cohort effects
+and aggregates are distinct reports. Aggregate QTTs invert mixtures of CDFs,
+not averages of cohort QTTs. Full common-panel influences retain shared-sample
+dependence and estimated aggregation-weight effects. The draft covers a fixed
+collection with its conditions; it is not a growing-number-of-cohorts theorem.
+
+STABILIZATION AND LEGACY EXTRAS
+vfloor(), variancebound(), meanbound() and pclip() are numerical guards, not
+identifying assumptions. Active clipping may alter the target or invalidate
+the smooth expansion; inspect diagnostics. Positive fitted variances and
+positive standard errors do not verify the theorem's population conditions.
+trimbin(), pilot() and trimcut() implement an independent-pilot sample rule.
+This legacy extension is distinct from numerical guards and outcome domains;
+it is not silently covered by the untrimmed theorem. Declare any changed
+target population and justify the retained-population inference separately.
+
+WORKERS AND COLLECTION
+prepare workers(8) workdir("new-directory") freezes original inputs, code,
+settings, basis, domains and influences. Run workers 1-8 in separate sessions,
+then ddid_collect. Completed verified draws can be reused; failures are not
+dropped. Do not modify frozen job files or mix versions. Old jobs are not
+migrated by installation. See help ddid_worker and help ddid_collect.
+
+KEY STORED RESULTS
+e(qtt), e(qtt_l), e(qtt_u): report, percentile, estimator columns.
+e(qtt_linf), e(qtt_uinf): separate flags for open lower/upper QTT bounds;
+do not interpret a missing numerical endpoint without its availability/open
+flags. e(q_linf), e(q_uinf) similarly describe marginal quantile bounds.
+e(qtt_critical): report, method, critical value, availability.
+e(qtt_method_status): report, method, algorithm (1 direct, 2 indirect), status.
+e(qtt_full_grid): report, method, tau, effect, point, se, lower, upper,
+critical, status, available. This includes calibration and printed quantiles.
+e(qtt_density): report, method, tau, density_factual, density_cf.
+e(qtt_density_bandwidth): report, method, component, bandwidth.
+e(pair_qtt) and e(pair_qtt_grid): report, tau, point, se, lower, upper,
+lower_open, upper_open, available; the latter includes the full calibration mesh.
+e(pair_cdf): report, y, point, lower, upper on the common CDF reporting region.
+e(pair_status): report, qtt_critical, qtt_available, qtt_status, cdf_critical,
+qtt_agreement, cdf_agreement. Unrequested/unavailable agreement is missing.
+e(pair_density): report, tau, density_second, density_first for direct pairing.
+e(cdf_pair_l)/e(cdf_pair_u): factual/counterfactual CDF limits for individual
+QTT inversion, distinct from the method-comparison table e(pair_cdf).
+e(curves)/e(draws): raw curves and common draws. e(comparison) is a deprecated
+missing compatibility slot; use pair() rather than that old raw-process test.
+Not every matrix applies to every band or to point-only estimation.
+
+INTERPRETATION AND ASSESSMENT
+G/SG target Gaussian approximations unless the extra causal conditions hold.
+Fixed misspecified working models have shaped working targets. Report these
+qualifications; fitted positive variance or visually smooth curves do not
+validate Gaussianity or distributional trends. Historical prediction exercises
+should reproduce the policy horizon and comparison information and withhold
+target outcomes. Report signed CDF/quantile errors and mean/variance predictions.
+A distribution's variance averages Vhat(X)+(muhat(X)-mean(muhat))^2.
+The package does not automate estimator selection or test causal assumptions.

@@ -1,0 +1,6 @@
+Kim, Doosoo, and Jeffrey M. Wooldridge. 2026. Gaussian Imputation for
+Distributional Difference-in-Differences with Aggregated Outcomes.
+Working paper, November 30.
+
+Software: Doosoo Kim, ddid, version 0.8.1 (November 30, 2026).
+https://github.com/doosoo-kim/ddid

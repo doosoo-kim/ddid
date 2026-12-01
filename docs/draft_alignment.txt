@@ -1,0 +1,90 @@
+ESTIMATORS AND INFERENCE IN THE COMPANION PAPER
+
+ddid v0.8.1
+
+ESTIMATORS AND NUISANCE FITTING
+
+G is the command default. method(all) requests G, SG, L and F; method() also
+accepts an explicit subset. KW remains an explicit comparator. SG/F use the
+positive residual-based log-variance specification by default, with the full
+mean/variance cross derivative retained in their influence calculations.
+The paper gives conditions for fixed-basis full-sample fitting, including
+misspecified fixed working models, and for cross-fitted sieves. Rank or numerical checks do not verify those conditions.
+
+MULTIPLIER AND QUANTILE INFERENCE
+
+The default multiplier process uses one common weight per panel at all
+thresholds, dates, estimators and cohort comparisons. Its influence includes
+all fitted stages and estimated aggregation weights. The main band options
+are CDF inversion/differencing and studentized continuous-QTT inference.
+Studentized inference now has direct quantile linearization and indirect
+CDF-draw inversion. Automatic routing uses direct F and indirect G/SG/L/KW,
+as discussed in the paper. Direct scales use the centered quantile influences
+of the independent sampling units. Paired direct scales use the influence of
+the contrast. The common draws supply the simultaneous critical values.
+
+PAIRED COMPARISONS
+
+pair() provides the requested difference in QTTs with covariance retained and
+the common factual quantile canceled. It also reports the ordered difference
+between counterfactual CDFs. pairband() can be selected separately, so regular
+counterfactual quantile comparisons do not require a regular factual quantile.
+Prespecified scalar QTT/CDF tolerances are assessed across the complete relevant
+calibration/reporting grid. This is an agreement assessment, not estimator
+selection. Curved margins can be assessed externally from the full returned
+band tables; the command's tolerance options currently accept scalar margins.
+
+SHAPING, DOMAINS AND NUMERICAL INVERSION
+
+Raw CDF processes are calibrated over the same full computational grid used
+for clipping and rearrangement. Endpoint shaping no longer imposes an extra
+monotonicity restriction on a signed raw working target. Per-marginal fitted
+2.5th--97.5th-percentile domains remain the default inversion domains; the QTT
+interval defaults to .05--.95. These are distinct from both numerical grids.
+Unbracketed ordinary-quantile bounds remain open and have explicit infinity
+flags. Marginal lower bounds receive an outward outcome-grid correction;
+QTT bounds are the opposite-endpoint differences without double padding.
+Continuous point quantiles use the same interpolation across band choices.
+An exact percentile crossing lost solely to double-precision rounding in an
+aggregated CDF is accepted within 64 units of machine epsilon. This leaves
+the CDF unchanged; larger noncrossing gaps still cause an explicit failure.
+
+KNOWN FINITE SUPPORT
+
+Known support uses joint CDF bands and support-point inversion, retaining
+possible zero-probability values. F uses saturated finite covariate cells and
+separated adaptive cutpoints. L uses its G/L moment specification and common
+link, allows continuous baseline covariates under uniform transport consistency,
+and uses both donor and recipient projections. Stable centered arithmetic
+preserves exact constant influences without a positive SE floor.
+The released procedure clips and rearranges CDF bounds and differences
+their support inverses.
+
+AGGREGATION
+
+Staggered estimation retains g-1 as the default single baseline, comparison-
+specific fits, common panel multipliers across comparisons and the influence
+of estimated target shares. It aggregates CDFs before inversion. The resulting
+pooled quantile effect is not an average of cohort quantile effects. Separate
+curves and paired comparisons receive separate simultaneous bands.
+
+DOCUMENTED SCOPE
+
+- The paper's regular continuous-QTT theory needs interior regular crossings,
+  positive limiting scales, feasible influences and negligible numerical error.
+  This release does not supply the exact arbitrary fixed-node, rank-permuted
+  interpolation derivative discussed as a separate target in the draft.
+- Fixed calibration grids support simultaneous statements on those grids.
+  A continuum statement needs the paper's additional refinement conditions.
+- A larger jointly protected family across all estimators/reports is not
+  automatically created by sharing multipliers. The command reports separate
+  families and identifies them as such.
+- Known-support L/F currently uses canonical two-period panels; F additionally
+  requires finite covariate cells. The command does not combine support() with
+  cohort() or repeated cross sections. These restrictions are explicit.
+- Legacy full refitting, raw-moment variance, RCS and pilot trimming remain
+  available with their distinct scope stated; they are not asserted to follow
+  from the paper's panel theorems. Active nuisance bounds are reported rather
+  than treated as proof that the inactive-bound regularity condition holds.
+- Historical prediction exercises and scientific assessment of tolerances
+  remain researcher choices. No automatic estimator-selection rule is added.

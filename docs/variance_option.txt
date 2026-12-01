@@ -1,0 +1,118 @@
+RESIDUAL-BASED POSITIVE CONDITIONAL VARIANCES -- ddid v0.8.1
+
+Syntax
+  varmethod(residual)   DEFAULT for SG/F: squared-residual exponential variance fit
+  varmethod(rawmoment)  LEGACY explicit option for reproducing earlier SG/F results
+
+Residual fitting is the default whenever SG/F are among the requested methods.
+The current paper develops this method only. G/L/KW-only calls retain their
+existing fits. No simulation or substantive inference is launched by installing
+or loading this package. The default VCE is the complete influence-function multiplier bootstrap.
+
+Legacy rawmoment fits conditional Y and Y^2 by least squares and subtracts the
+squared fitted mean. Its variance can be negative. The revised multiplier route supports both variance specifications,
+using their own estimating-equation derivatives. A failed
+residual fit is never silently replaced by rawmoment.
+
+Point-only example on an already prepared two-period panel
+
+  ddid y x1 x2, group(d) time(t) id(id) method(all) ///
+      reduction(none) reps(0)
+  display "Variance method: `e(varmethod)'"
+  matrix list e(diagnostics)
+
+For each observed untreated source cell and each original outer training fold
+(or the full eligible source sample under nocrossfit):
+  1. Regress Y on the chosen moment basis B(X) by least squares.
+  2. Compute R=(Y-B(X)'betahat)^2 on those same training observations.
+  3. Estimate gamma by minimizing sum[B(X)'gamma + R*exp(-B(X)'gamma)].
+  4. Predict vhat(x)=exp[B(x)'gamma] on the held-out evaluation observations.
+
+The intercept is included in both models. The existing moments()/automatic
+sieve settings determine B. There are no additional inner folds or automatic
+degrees-of-freedom corrections. Same-training residual terms are explicitly
+covered by the joint estimating-equation argument under its conditions.
+Every full-refit bootstrap repeats all four steps, including construction of
+new residuals, and refits F's propensity. Original fold labels and bases remain
+fixed. Do not hold original residuals fixed while bootstrapping only variance.
+
+The log link guarantees positive predictions for a finite valid fit. The
+objective is a variance quasi-likelihood; it does not require Gaussian Y or
+Gaussian residuals. F retains its flexible standardized distributions. SG
+still imposes Gaussian shape at the CDF-imputation stage, as before.
+
+This is neither OLS on squared residuals (which can predict negative values)
+nor OLS on log squared residuals followed by exponentiation (which targets a
+different conditional quantity). Zero individual residuals are allowed; a
+source fit with no residual variation is rejected. Failed numerical verification and invalid or nonfinite predictions are
+reported rather than replaced by rawmoment fits. A zero optimizer flag
+alone has not been sufficient to reject a fit since v0.7.7: a normal optimizer
+return must pass the score criterion below and independent positive-curvature
+and Newton-step checks. The actual optimizer flag is retained.
+The final analytic score is checked in Euclidean norm after scaling each
+basis column by max(1, its training root mean square). Its tolerance is
+1e-4/ntrain^0.6. With well-conditioned basis scales this is o(ntrain^-1/2),
+as required by the theorem; a failed score check is a fitting failure.
+
+The existing vfloor()/variancebound() guards remain visible in diagnostics.
+They can still be active if positive predictions are extremely small or large.
+Positivity alone does not establish variance accuracy, overlap, causal shape,
+or the regularity required for QTT inference. Data-dependent basis reductions
+and active bounds require the same qualifications as in the existing package.
+
+Scope and metadata
+  - Omitted varmethod resolves to residual when SG/F is requested.
+  - Explicit residual requires sieve_gaussian or flexible.
+  - With method(all), Gaussian and Flexible Link are unchanged.
+  - kw-only, gaussian-only or flexible_link-only calls work unchanged when
+    varmethod is omitted; explicitly requesting residual on them is rejected.
+  - vce(multiplier) is the default and includes the complete residual-variance
+    score and the effect of estimating the mean before constructing residuals.
+  - Explicit legacy vce(bootstrap) refits the declared procedure; it is
+    distinct from the main multiplier calculation. Auto continuous calibration
+    is indirect for this legacy choice.
+  - e(varmethod) records the choice, and prepared workers/collectors retain it.
+  - In known-support saturated finite covariate cells, the average squared
+    residual equals the sample second moment minus the squared sample mean.
+    F therefore uses the unchanged finite-cell calculation with either option.
+    It reports residual by default, but this is not a comparison of distinct
+    finite-cell estimators. L remains unchanged. Positive source variance is required.
+  - Existing worker directories retain their frozen source. Installing v0.8.1
+    does not update them. Preserve ongoing jobs; use a fresh directory for
+    new analyses with the revised implementation.
+
+Theory
+The companion paper gives fixed-basis and growing-sieve residual-variance conditions,
+the joint mean/variance expansion, finite-basis projection terms and a feasible
+influence-function multiplier result. For fixed full-sample specifications it
+also allows misspecification: inference is then about the population score
+root's shaped working curve. The full mean-to-variance Jacobian block remains
+essential because it need not vanish at that root. See fullsample_estimation.txt.
+
+Conditionally Gaussian multiplier draws approximate the joint linear process,
+including all first stages and evaluation on the same panels. CDF inversion
+and regular continuous-QTT arguments then apply under their own conditions.
+The saturated finite-cell residual-variance identity is an algebraic special
+case; its threshold classifications require the separate finite-support result.
+The software does not verify the population assumptions. Legacy rawmoment is
+retained for replication but is not developed in the current draft.
+The main proof concerns two-date panels and a fixed set of cohort comparisons.
+Additional software options for repeated cross sections, pilot trimming or
+legacy full-refitting require their own assumptions; arbitrary pooled or
+penalized fits are not covered merely by the command interface.
+
+Origin
+Residual-based conditional-variance regression is established methodology.
+Ruppert et al. and Fan--Yao study the effect of estimating the mean before
+smoothing squared residuals. Ziegelmann develops a positive local exponential
+variance estimator. This package adapts that positive-model principle to a
+global series quasi-likelihood with the DDID training/evaluation scheme;
+it does not implement their local kernel estimators or claim the underlying
+variance-estimation idea as new.
+
+Ruppert, Wand, Holst and Hossjer (1997), Technometrics 39(3), 262--273.
+  https://doi.org/10.1080/00401706.1997.10485117
+Fan and Yao (1998), Biometrika 85(3), 645--660.
+  https://doi.org/10.1093/biomet/85.3.645
+Ziegelmann (2002), Econometric Theory 18(4), 985--991.
+  https://doi.org/10.1017/S026646660218409X

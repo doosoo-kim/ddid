@@ -1,0 +1,230 @@
+% ddid 0.8.1 | Quick User Guide | Doosoo Kim
+% Editable, standalone LaTeX edition of the current release guide.
+% Compile twice with pdfLaTeX for the bookmarks and page total.
+% All prose and example commands are included in this file.
+\documentclass[10pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,textcomp}
+\usepackage[letterpaper,left=48bp,right=48bp,top=65bp,bottom=54bp,
+  headheight=22bp,headsep=12bp,footskip=26bp]{geometry}
+\usepackage{xcolor,fancyhdr,listings,amsmath,amssymb,booktabs,longtable,array,enumitem}
+\usepackage[unicode,hidelinks]{hyperref}
+
+\renewcommand{\familydefault}{\sfdefault}
+\definecolor{GuideInk}{HTML}{142D42}
+\definecolor{GuideText}{HTML}{243947}
+\definecolor{GuideTeal}{HTML}{126460}
+\definecolor{GuideMuted}{HTML}{546979}
+\definecolor{GuideRule}{HTML}{C5D4D6}
+\definecolor{GuideCode}{HTML}{214C72}
+\definecolor{GuideCodeBG}{HTML}{F5F7F9}
+\definecolor{GuideNoteBG}{HTML}{EEF5F4}
+\hypersetup{pdftitle={ddid 0.8.1 | Quick User Guide},
+  pdfauthor={Doosoo Kim},pdfsubject={Distributional difference-in-differences in Stata}}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\textcolor{GuideInk}{\bfseries\large ddid}}
+\fancyhead[R]{\textcolor{GuideMuted}{\footnotesize QUICK USER GUIDE \quad / \quad 0.8.1}}
+\fancyfoot[L]{\textcolor{GuideMuted}{\footnotesize Doosoo Kim \enspace | \enspace Quick User Guide}}
+\fancyfoot[R]{\textcolor{GuideMuted}{\footnotesize\thepage\ / \pageref*{guide-last-page}}}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{GuideRule}\leaders\hrule height .55bp\hfill}}
+\renewcommand{\footrule}{\hbox to\headwidth{\color{GuideRule}\leaders\hrule height .55bp\hfill}\vskip 5bp}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4bp}
+\setlength{\emergencystretch}{1em}
+\raggedright\raggedbottom
+\hyphenpenalty=10000\exhyphenpenalty=10000
+
+% Page structure. Each recipe starts on a new page and has its own PDF bookmark.
+\newcounter{recipe}
+\newcommand{\GuidePage}[3]{%
+  \ifnum\value{recipe}>0\clearpage\fi
+  \stepcounter{recipe}\pdfbookmark[0]{#2}{recipe-\arabic{recipe}}%
+  {\small\bfseries\color{GuideTeal}#1\par}%
+  \vspace{5bp}%
+  {\fontsize{23}{26}\selectfont\bfseries\color{GuideInk}#2\par}%
+  \vspace{3bp}%
+  {\fontsize{12}{16}\selectfont\color{GuideMuted}#3\par}\vspace{2bp}}
+\newcommand{\GuideSection}[1]{\par\addvspace{6bp}{\fontsize{12}{15}\selectfont
+  \bfseries\color{GuideTeal}#1\par}\nopagebreak}
+\newcommand{\GuideCode}[1]{\textcolor{GuideCode}{\texttt{#1}}}
+\newcommand{\GuideSmall}[1]{{\fontsize{9.3}{13}\selectfont#1\par}}
+\newcommand{\GuideRow}[3]{%
+  \par{\color{GuideRule}\rule{\linewidth}{.45bp}}\par\nobreak
+  \noindent\begin{minipage}[t]{#1}\raggedright\fontsize{9.5}{13}\selectfont
+    \color{GuideInk}#2\end{minipage}\hfill%
+  \begin{minipage}[t]{\dimexpr\linewidth-#1-12bp\relax}\raggedright
+    \fontsize{9.5}{13}\selectfont#3\end{minipage}\par}
+\newcommand{\GuideNote}[2]{%
+  \par\addvspace{4bp}\begingroup\setlength{\fboxsep}{8bp}%
+  \noindent\colorbox{GuideNoteBG}{\begin{minipage}{\dimexpr\linewidth-2\fboxsep\relax}
+    \raggedright\fontsize{9.5}{13}\selectfont
+    \textcolor{GuideTeal}{\bfseries#1}\par #2\end{minipage}}\endgroup\par}
+
+% Literal Stata commands: keep spaces, backslashes, macro quotes, and line continuations.
+\lstdefinestyle{statacode}{
+  basicstyle=\ttfamily\fontsize{9.2}{12.4}\selectfont\color{GuideCode},
+  backgroundcolor=\color{GuideCodeBG},frame=single,framerule=0pt,framesep=5bp,
+  xleftmargin=6bp,xrightmargin=6bp,aboveskip=5bp,belowskip=5bp,
+  columns=fullflexible,keepspaces=true,showstringspaces=false,
+  upquote=true,breaklines=true,breakatwhitespace=true}
+\lstset{style=statacode}
+
+
+\newcommand{\cmd}[1]{\textcolor{GuideCode}{\texttt{#1}}}
+\newcommand{\E}{\mathbb E}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\setlist{leftmargin=18pt,itemsep=2pt,topsep=3pt}
+
+\begin{document}
+\color{GuideText}\fontsize{10.25}{14.4}\selectfont
+
+\GuidePage{01 START HERE}{Estimate the treated quantile effect}{A first Stata session with ddid 0.8.1. Requires Stata 17 or later.}
+
+\GuideSection{What the effect measures}
+At each percentile, \cmd{ddid} compares the observed post-treatment outcome distribution of the treated group with its estimated distribution without treatment. The quantile treatment effect on the treated (QTT) is the first quantile minus the second. A median QTT of 1.4 means the observed median exceeds the estimated untreated median by 1.4 outcome units. The two medians can correspond to different people.
+
+\GuideSection{Install and run the supplied example}
+Start a fresh Stata session. Extract the complete GitHub package and replace the path below with the directory containing \cmd{ddid.pkg}. The example clears data in memory, creates a two-period panel, and fits all four estimators using 199 multiplier draws.
+\begin{lstlisting}
+cd "C:/research/ddid"
+net install ddid, from("`c(pwd)'") replace
+which ddid
+do examples/panel.do
+\end{lstlisting}
+The example adds 2 outcome units to treated postperiod observations. In the median row of \cmd{e(qtt)}, the four estimates are 2.050 (G), 2.054 (SG), 2.064 (L), and 2.046 (F). The first two columns identify the report and percentile. Read the same row of \cmd{e(qtt\_l)} and \cmd{e(qtt\_u)} for the band endpoints. The generated data remain in memory for pages 2--4.
+\GuideSection{Choose a task}
+\GuideRow{116bp}{Two-period panel}{Specify the four models and their covariates (page 2).}
+\GuideRow{116bp}{Continuous outcome}{Choose a confidence band and set the percentile range (page 3).}
+\GuideRow{116bp}{Gaussian comparison}{Measure the Gaussian--Flexible DiD difference directly (page 4).}
+\GuideRow{116bp}{Discrete outcome}{Use the complete known outcome support for Flexible Link and Flexible DiD (page 5).}
+\GuideRow{116bp}{Staggered adoption}{Set the baseline, aggregate across cohorts, or distribute multiplier draws across sessions (page 6).}
+\GuideNote{Check which command Stata finds}{\cmd{which ddid} should show version \cmd{0.8.1} dated \cmd{30nov2026}. The standalone command accompanying Kim and Wooldridge (2025) has the same name. Use \cmd{which ddid, all} to see installed copies. Within this package, \cmd{method(kw)} requests their original-outcome estimator.}
+
+\GuidePage{02 TWO-PERIOD PANELS}{Fit the four estimators}{Keep the treated group, dates and outcome fixed as you change the imputation model.}
+
+\GuideSection{Set up the panel}
+Use one observation per unit and date, with a common pretreatment date and post-treatment date. In the example, \cmd{person} identifies units, \cmd{treated} equals one for members of the treated group at both dates, and \cmd{post} equals one in the second period. The covariate \cmd{x} is measured before treatment and repeated on both rows. \cmd{x2} is its square. The command uses equal unit weights.
+
+\begin{lstlisting}
+isid person post
+ddid y x, group(treated) time(post) id(person) method(all) ///
+    gvars(x) moments(x x2) pscore(x) reps(0)
+matrix list e(qtt)
+\end{lstlisting}
+\cmd{reps(0)} requests point estimates only. The example uses a quadratic term in the conditional mean and variance of the two sieve-based fits, and a linear index in the propensity model for Flexible DiD.
+\GuideSection{Read the four columns}
+\GuideRow{119bp}{Gaussian (G)}{Parametric conditional mean and variance models, combined with a Gaussian distribution for the standardized outcome. This is the default estimator.}
+\GuideRow{119bp}{Sieve Gaussian (SG)}{Richer mean and variance models retain the Gaussian shape. Compare SG with G to see how much the specified moment models matter.}
+\GuideRow{119bp}{Flexible Link (L)}{G's moment models with a common standardized distribution estimated from untreated postperiod outcomes. Compare L with G to assess the Gaussian shape restriction under those moments.}
+\GuideRow{119bp}{Flexible DiD (F)}{Richer moments, an estimated propensity, and standardized distributions that can vary with covariates. Identification uses a parallel-changes assumption on the standardized outcome distributions.}
+\GuideNote{Fitting small samples}{Regular SG and F fits use two folds and residual-based variance estimation by default. For a fixed specification estimated on the full sample, request \cmd{nocrossfit} explicitly. Check whether treatment and control observations support the chosen regressions. Richer polynomial or spline specifications are described in the full user guide.}
+
+\GuidePage{03 CONFIDENCE BANDS}{Choose the band and its domain}{Separate the outcome levels used for inversion from the percentiles where QTT is reported.}
+
+\GuideSection{Start with marginal CDF bands}
+The default \cmd{vce(multiplier) band(cdf)} gives each panel one multiplier shared over dates, thresholds and estimators. For each estimator, the command calibrates a studentized maximum for the factual and counterfactual CDFs jointly, clips and rearranges the endpoints, then inverts both bands and differences opposite quantile bounds. This construction accommodates jumps when CDF inference is valid.
+
+\begin{lstlisting}
+ddid y x, group(treated) time(post) id(person) method(all) ///
+    gvars(x) moments(x x2) pscore(x) outcome(continuous) ///
+    band(cdf) qrange(.10 .90) reps(999) seed(8181)
+matrix list e(qtt_l)
+matrix list e(qtt_u)
+\end{lstlisting}
+
+\GuideSection{Set the ranges before inspecting the band}
+\GuideRow{142bp}{\cmd{ypercentiles(2.5 97.5)}}{Default outcome range for inversion, computed separately from each fitted marginal. Use \cmd{yrange(lo hi)} for fixed outcome endpoints. The joint CDF calibration uses the full computational outcome grid.}
+\GuideRow{142bp}{\cmd{qrange(.05 .95)}}{Default QTT reporting range. The example narrows it to the 10th through 90th percentiles. Use \cmd{quantiles()} for the rows to print and specify \cmd{qrange()} explicitly when the two should differ.}
+\GuideRow{142bp}{\cmd{qtgrid()}}{Sets the percentile mesh for continuous studentized QTT inference. Simultaneous coverage on a fixed mesh refers to the included percentiles.}
+
+\GuideSection{For regular continuous quantiles}
+Change \cmd{band(cdf)} to \cmd{band(studentized)} in the command above. Under the default multiplier bootstrap, \cmd{qttmethod(auto)} uses direct quantile influences for F and inverted perturbed CDFs for G, SG and L. Both procedures require regular interior quantiles with positive marginal slopes and nondegenerate QTT scales. Direct standard errors come from the estimated panel influences.
+
+\GuideNote{An open endpoint has a statistical meaning}{A marginal CDF band can fail to bracket a percentile within its declared outcome domain. The resulting QTT endpoint can be open. Inspect \cmd{e(qtt\_linf)}, \cmd{e(qtt\_uinf)} and the availability diagnostics before interpreting a missing numerical limit.}
+
+\GuidePage{04 PAIRED COMPARISONS}{Measure the Gaussian--flexible difference}{Estimate a confidence band for the difference between the two QTT curves.}
+
+\GuideSection{Keep the same sample and compare within panel}
+\cmd{method(both)} fits Gaussian and Flexible DiD. The order in \cmd{pair(gaussian flexible)} requests Gaussian QTT minus Flexible DiD QTT. Both use the same treated factual quantile, so that quantile cancels. At each percentile the difference equals the \emph{flexible} counterfactual quantile minus the \emph{Gaussian} counterfactual quantile.
+
+\begin{lstlisting}
+ddid y x, group(treated) time(post) id(person) method(both) ///
+    gvars(x) moments(x x2) pscore(x) outcome(continuous) ///
+    band(cdf) pair(gaussian flexible) pairband(studentized) ///
+    qrange(.10 .90) reps(999) seed(8181)
+matrix list e(pair_qtt)
+matrix list e(pair_status)
+\end{lstlisting}
+Here the two individual QTT bands come from CDF inversion. The paired band uses direct quantile influences under automatic multiplier calibration. It needs regular counterfactual quantiles, and the covariance between the two fits enters through their within-panel influence differences.
+
+\GuideSection{Read one row, then read the curve}
+\GuideRow{112bp}{Positive difference}{Gaussian imputation gives a larger estimated QTT at that percentile, equivalently a lower estimated untreated quantile. The difference is in outcome units.}
+\GuideRow{112bp}{Band excludes zero}{A difference is detectable there at the stated simultaneous level for the paired curve. Overlap between separate estimator bands does not answer the paired question.}
+\GuideRow{112bp}{Band includes zero}{Inspect the limits in outcome units. If they allow large discrepancies of either sign, the comparison is imprecise.}
+
+\GuideNote{Which target is covered?}{G and SG bands describe their Gaussian-proxy effects unless the paper's identifying and Gaussian approximation conditions justify inference for the causal QTT. F has its own identifying restrictions on untreated standardized distributions. Report the estimates and the size and precision of the paired difference when interpreting the Gaussian restriction.}
+
+\GuidePage{05 KNOWN FINITE SUPPORT}{Allow mass points and unused categories}{Use all possible outcome values when the common finite support is known.}
+
+\GuideSection{Fit Flexible Link and Flexible DiD}
+For a separate two-period panel, suppose \cmd{y} is scored 0 through 4, \cmd{d} marks the treated group, \cmd{t} marks the date, \cmd{id} identifies panels, and \cmd{cell} is a categorical baseline covariate. Adapt these variable names to your data. The template is also in \cmd{examples/finite\_support.do}.
+\begin{lstlisting}
+ddid y i.cell, group(d) time(t) id(id) method(finite_all) ///
+    outcome(discrete) support(0 1 2 3 4) band(cdf) ///
+    qrange(.05 .95) reps(999) seed(8181)
+matrix list e(qtt)
+matrix list e(qtt_l)
+matrix list e(qtt_u)
+\end{lstlisting}
+\cmd{support()} enumerates the complete ordered grid for both potential outcomes. Include score 4 even if nobody in one group or period received it. The finite-support route retains every listed value during inversion. The QTT reporting range can still be restricted with \cmd{qrange()}.
+
+\GuideSection{Match the covariate specification to the data}
+\GuideRow{106bp}{Flexible Link}{The model combines parametric moments with a common standardized link. Here \cmd{i.cell} gives a separate moment specification by category. Continuous pretreatment covariates are also possible under the paper's conditions for stable assignment to support points.}
+\GuideRow{106bp}{Flexible DiD}{The finite-support implementation fits the joint baseline covariate cells separately. Each cell needs overlap, positive source variances and enough observations. Check whether transported outcomes can be assigned reliably to support categories.}
+\GuideSection{Read bands at jumps}
+The command first forms joint CDF bands and then inverts on the support points. As a percentile moves across a jump, several adjacent percentiles may return the same bounds. A broad band may reflect ambiguity about which score lies at that percentile. A failure of a fitting or separation check is reported as unavailable.
+
+\GuideNote{Keep the outcome scale visible}{State the full list of possible scores and which categories have zero observed frequency. Report available intervals in score units. Quantile effects are differences between scores, so their possible values may extend below zero even when every score is nonnegative.}
+
+\GuidePage{06 STAGGERED ADOPTION}{Estimate an event-time effect}{A common baseline rule and shared multipliers connect cohort--date comparisons.}
+
+\GuideSection{Set the treatment dates and comparison group}
+For a separate panel, let \cmd{first} be the first treatment year (zero for never treated) and \cmd{year} the calendar year. Baseline covariates are denoted by \cmd{x}. With complete annual dates, the default baseline for cohort $g$ is $g-1$. \cmd{controls(notyet)} uses units untreated through the comparison date, including never-treated units. Inspect the actual baseline dates when there are gaps.
+\begin{lstlisting}
+ddid y x, cohort(first) time(year) id(id) method(both) ///
+    controls(notyet) aggregate(event) outcome(continuous) ///
+    band(cdf) reps(999) seed(8181)
+matrix list e(reports)
+matrix list e(qtt)
+\end{lstlisting}
+\cmd{aggregate(event)} appends event-time reports to the cohort--date reports. Find their report IDs in \cmd{e(reports)} where the \cmd{aggregate} column equals one. Each event-time QTT inverts the two cohort-weighted mixtures of CDFs. Averaging cohort QTTs generally gives a different parameter. Use \cmd{aggregate(none)} to retain only the cohort--date reports. A runnable example is \cmd{do examples/staggered.do}.
+
+\GuideSection{Distribute the same fit across eight sessions}
+To distribute the same analysis, prepare the fit, settings and panel influences in a new job directory.
+\begin{lstlisting}
+ddid y x, cohort(first) time(year) id(id) method(both) ///
+    controls(notyet) aggregate(event) outcome(continuous) ///
+    band(cdf) reps(999) seed(8181) ///
+    prepare workers(8) workdir("C:/research/ddid_job")
+\end{lstlisting}
+Open eight Stata sessions. In each, enter one worker command with a distinct number from 1 through 8. For example, the first session runs
+\begin{lstlisting}
+ddid_worker using "C:/research/ddid_job", worker(1)
+\end{lstlisting}
+After all eight have finished, collect the draws in one session.
+\begin{lstlisting}
+ddid_collect using "C:/research/ddid_job"
+matrix list e(qtt)
+\end{lstlisting}
+
+\GuideNote{Reproduce the result}{Record the software version, definition of the comparison group, baseline rule, estimation specifications, support or outcome domains, reporting percentiles, band method, draw count and seed. See \cmd{help ddid}, \cmd{help ddid\_worker} and \cmd{help ddid\_collect} for syntax and saved results.}
+
+\label{guide-last-page}
+\end{document}
+
+

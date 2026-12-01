@@ -1,0 +1,21 @@
+0.8.1   November 30, 2026
+
+Direct studentized QTT bands for regular continuous outcomes now use the
+standard errors computed from the centered influences of independent sampling
+units. A paired comparison uses the influence of the within-unit difference.
+The common multiplier draws determine each simultaneous critical value.
+Indirect QTT calibration continues to use the scales of inverted draws.
+
+0.8.0   November 30, 2026
+
+Gaussian imputation became the default estimator. Use method(kw) to request
+the original-outcome Kim-Wooldridge estimator explicitly. This release added
+paired comparisons and separate direct and indirect calibrations for regular
+continuous QTTs. Known finite support uses joint marginal CDF bands, support
+inversion and differencing.
+
+0.7.9 to 0.7.11   November 2026
+
+These versions introduced influence-function multiplier inference, expanded
+the polynomial and spline specifications and added full-sample estimation
+as an alternative to cross-fitting.

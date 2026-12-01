@@ -1,0 +1,276 @@
+INFERENCE, TARGETS AND NUMERICAL DOMAINS -- ddid v0.8.1
+Companion paper, sections 'Simultaneous bands for distributions and
+effects', 'From estimated distributions to quantile effects', and
+'Inference on known finite support'.
+
+1. Multiplier bootstrap
+
+Fit the chosen nuisance models once. For each independent panel i, estimate
+its complete CDF influence psi_i(y), including nuisance fitting, evaluation
+and target-share effects, and center across panels. Draw one standard-normal
+xi_i per panel and use it at both dates, every threshold and every method:
+
+  Fhat*(y) = Fhat(y) + N^(-1) sum_i xi_i [psihat_i(y)-mean(psihat(y))].
+
+This is an influence-function multiplier bootstrap. It is not a weighted
+likelihood fit. The original nuisances are held fixed because their first-order
+contributions already enter the influence vector. CDF scales come directly
+from those influences, rather than Monte Carlo standard deviations of draws.
+For repeated cross sections the independent observation is the sampling unit;
+sampling(fixedwave) uses wave-specific centering. That compatibility route has
+its own assumptions and is not established by the panel theorem alone.
+
+vce(multiplier) is the default. vce(bootstrap) is an explicit legacy full-refit
+option. It resamples panels and refits the declared models, including residual
+construction and propensity fitting. It is not the draft's main procedure.
+
+2. Which target is covered?
+
+With correct conditional moments G and SG target their Gaussian-mixture
+counterfactual. Correct moment fits alone do not remove Gaussian approximation
+error. A causal band requires exact justification, approximation error negligible
+at the sampling scale, or an appropriate bias allowance. delta() supplies a
+user-justified uniform Gaussian CDF allowance; it is not estimated automatically.
+
+Under their respective identifying and estimation restrictions, L and F target
+the untreated distribution. Under the fixed-working-specification corollary,
+SG/F instead may target the shaped population score-root prediction under
+misspecification. Shape correction does not turn that prediction into the
+causal CDF. See fullsample_estimation.txt for the complete Jacobian and scope.
+
+Every reported marginal CDF is clipped to [0,1] and increasingly rearranged
+on its declared shaping domain. Band endpoints receive the same operation.
+This order-preserving operation also covers shaped signed working curves.
+Do not confuse endpoint shaping with intersecting a band with the CDF cone;
+the latter requires the raw target itself to be a CDF.
+
+3. CDF inversion and differencing: band(cdf)
+
+For each estimator/report, calibrate a maximum over the factual/counterfactual
+CDF pair on the full computational outcome grid. Shape point estimates and
+band endpoints over this same grid. The fitted per-marginal percentile domains
+restrict inversion/reporting, not the CDF maximum. Enlarging the calibration
+grid can change the critical value. Use raw CDF influences for calibration,
+then clip and rearrange the two endpoints. If [l_1,u_1] and [l_a,u_a] are the
+joint marginal bands, the quantile-effect interval is
+
+  [ inverse(u_1)(tau) - inverse(l_a)(tau),
+    inverse(l_1)(tau) - inverse(u_a)(tau) ].
+
+This accommodates jumps, ties and flat CDF regions when the underlying CDF
+bands are valid. It can be conservative for the QTT. Unknown zero-variation
+coordinates are not declared known merely because their estimated scale is
+zero. Omitted calibration coordinates must retain valid raw-target ranges
+before shape correction. Known exterior support levels are imposed exactly.
+Positive estimated standard errors do not prove population nondegeneracy.
+
+The default procedure shapes endpoints without a further CDF-cone
+intersection. This distinction matters for signed fixed working targets.
+
+4. Regular continuous QTTs: band(studentized)
+
+outcome(continuous) is required. Let q_1 and q_a denote the reported factual
+and counterfactual quantiles, and f_1,f_a their local marginal slopes. The
+quantile-effect influence is
+
+  phi_a,tau = -psi_1,q1(tau)/f_1(q1(tau))
+              +psi_a,qa(tau)/f_a(qa(tau)).
+
+qttmethod(direct) estimates these slopes and applies the same panel multipliers
+to the centered phi influences. For N independent panels the standard error
+at each percentile is sqrt(sum_i (phi_i - mean(phi))^2) / N. In a paired
+comparison, first subtract the two influences for the same panel, then
+compute the norm of this difference. This preserves their covariance.
+With fixed data, fits and grid, the direct standard errors are independent
+of the number and seed of the multiplier draws. The draws provide the
+critical value for the maximum over the declared percentile mesh.
+For the fixed-wave repeated-cross-section design, centering follows the
+sampling strata used for its multiplier process.
+
+qttmethod(indirect) clips, rearranges and linearly inverts each perturbed CDF
+on the frozen outcome domain. It centers the resulting QTT draws at the point
+QTT and uses the standard deviation of the draws to studentize their maximum.
+Both procedures have the same first-order limit under the draft's common
+regularity conditions; their finite-sample behavior can differ.
+
+qttmethod(auto), the default, uses direct calibration for F and indirect
+calibration for G, SG, L and KW. This is the draft's recommendation based on
+the reported simulations, not a data-dependent coverage test. For a paired
+contrast auto uses direct linearization under multiplier inference. With
+legacy vce(bootstrap), auto uses indirect calibration. An explicit direct
+request needs multiplier inference.
+
+Marginal density smoothing uses the nonnegative increments of the full-grid
+shaped fitted CDF and a Gaussian kernel; exterior masses are placed at the
+grid endpoints. densitybandwidth() is separate from the bandwidth() used to
+estimate source-CDF influence loadings. The automatic marginal bandwidth is
+.9*min(SD,IQR/1.349)*N_target^(-1/5), with a positive-SD fallback when needed.
+N_target is the saved reported target count (the pooled target count for an
+aggregate report), matching the treated-sample scaling in the paper's examples.
+The default densitybandwidth(0) selects this rule; a nonzero override must be
+positive. Bandwidth sensitivity
+and outcome-grid refinement are numerical checks, not specification tests.
+
+Regularity requires interior regular quantile crossings, continuous positive
+slopes on the relevant range, feasible CDF/quantile influences, positive
+limiting QTT scales and continuity of the critical-value distribution. For
+signed working curves, shaping must preserve the local first-order expansion;
+the draft imposes separation from other crossings on the shaping domain.
+Zero required QTT scale or a nonregular crossing does not become valid through
+studentization. Ordinary direct bootstrap of discrete QTTs is not supplied.
+
+5. Paired comparisons and substantive tolerances
+
+pair(method_a method_b) requests one ordered comparison per report; both
+methods must be among method(). The QTT contrast is Delta_a-Delta_b=q_b-q_a.
+The common factual quantile cancels. Its paired variance retains covariance
+between the two counterfactual predictions on the same panels. Marginal bands
+can overlap even if the paired band excludes zero. A paired regular-QTT band
+may be available even when the factual distribution has atoms, provided both
+counterfactual crossings satisfy the relevant regularity conditions.
+
+The CDF contrast is the first counterfactual CDF minus the second. Its natural
+units are probabilities. The QTT contrast has the outcome's units; these two
+contrasts do not have interchangeable signs or scales.
+
+pairband(cdf|studentized) defaults to band() and can be chosen separately.
+For example, band(cdf) pairband(studentized) allows regular counterfactual
+quantile comparisons when the factual distribution has atoms. The paired
+studentized route needs regularity of the two counterfactual crossings, not
+a factual-density condition. It is unavailable for the known-support route.
+An explicit method subset is useful here. For example,
+method(gaussian sieve_gaussian) outcome(discrete) band(cdf)
+pair(gaussian sieve_gaussian) pairband(studentized) compares regular Gaussian
+proxy quantiles while allowing an irregular factual distribution. It does not
+assert regularity of the individual causal QTTs or direct discrete-QTT inference.
+The paired CDF band always jointly calibrates the two counterfactual CDFs,
+shapes their endpoints, and subtracts opposite endpoints. This construction
+remains appropriate at shape ties; it does not rely on a direct rank-preserving
+CDF-difference expansion.
+
+tolerance(#) declares a positive QTT margin in outcome units;
+cdftolerance(#) declares a positive CDF margin in probability units, so .01
+means one percentage point. Agreement requires the entire corresponding
+simultaneous band to lie strictly inside the prespecified (-margin,+margin)
+on the full QTT calibration grid or the common CDF reporting grid.
+Crossing zero is not evidence that
+all meaningful discrepancies have been ruled out. An open/unavailable bound
+cannot establish agreement. These assessments do not choose an estimator.
+
+Every estimator/report and paired contrast is a separate simultaneous family.
+Sharing multipliers does not provide a joint nominal guarantee over several
+separately calibrated bands. The draft's larger-family theorem requires a
+maximum over that explicitly declared collection; do not infer that guarantee
+from the separate output.
+
+6. Known finite support
+
+Use outcome(discrete) support(s1 ... sM) band(cdf) for L/F. The support must
+contain every possible factual and untreated outcome, including values with
+zero probability. It is a known common grid, not a list of observed distinct
+values assumed to be exhaustive. G/SG retain continuous Gaussian-proxy targets
+even when the recorded outcomes are counts.
+
+For F, baseline covariates take finitely many values with positive group-by-
+covariate probabilities. Source variances are positive; means, residual
+variances and propensities are saturated within these cells. Each support gap
+uses the first sufficiently separated candidate from a prespecified finite
+ordered list. finiteradius() controls the separation threshold in outcome
+units; the default is .05*minimum_support_gap*N^(-1/3). Stable classifications
+give the finite-frequency-functional influence. Common multipliers retain
+source-CDF, cell-weight and within-panel covariance.
+
+L uses correctly specified parametric moments and the common postperiod
+standardized law. It evaluates support midpoints. Continuous baseline
+covariates are allowed under the draft's uniform transport consistency:
+all sampled donor-recipient midpoint classifications must stabilize. Its
+influence uses both recipient and donor projections. The package cannot
+establish the population common-link or support assumptions from the data.
+L does not automatically saturate a numeric covariate. Use i.cell for a
+categorical cell variable, or full interactions such as i.x##i.z for joint
+categories, if saturated L moments are intended. A numeric variable with
+three or more values imposes the stated linear moment specification unless
+richer gvars() columns are supplied. F's finite-cell grouping is automatic.
+
+The released band clips and rearranges the joint CDF endpoints. It inverts
+them on the complete known support and differences the opposite endpoints.
+A returned band can span the full feasible QTT range. An unavailable fit
+or band is recorded separately.
+No grouping of close cumulative probabilities or positive minimum gap between
+factual and counterfactual CDF levels is required. This gives simultaneous
+coverage over percentiles on the CDF-coverage event, including shared levels.
+It is not an exact nominal-coverage theorem for a direct discrete-QTT bootstrap.
+
+band(jointregion), band(finite), jointgrid(), jointridge() and finiteeta() are removed.
+Their experimental quadratic-region construction is not a current method.
+
+7. Outcome domains, percentile meshes and open bounds
+
+Default ypercentiles(2.5 97.5) estimates each reported marginal's own endpoints;
+it does not use source-cell sample quantiles as a substitute. yrange(lo hi)
+instead declares fixed outcome endpoints. Percentile levels or fixed bounds
+are chosen in advance. Each fitted domain and grid are frozen across draws.
+Full-grid CDF shaping and calibration precede this restricted inversion.
+Outcome-domain restriction does not delete or renormalize observations and
+is distinct from pilot sample trimming.
+
+qrange(.05 .95) is the default percentile interval. quantiles() selects printed
+points and qtgrid() the calibration mesh (201 nodes by default, including the
+reported quantiles). These are different from outcome-grid resolution.
+ngrid(101) remains the compatibility default for the outcome grid; it is not
+adequate by definition for every continuous application. Use a sufficiently
+dense explicit grid or larger ngrid(), and compare refinements. The paper's
+empirical example uses 801 percentile nodes, for example qtgrid(.1(.001).9).
+
+On a restricted interval I=[l,u], inverse(F) is the first crossing in I,
+with the stated upper-endpoint convention if no crossing exists. For continuous
+point quantiles the software locates that crossing by linear interpolation,
+identically under band(cdf) and band(studentized); changing the band therefore
+does not change the point estimate on the same fitted grid and domain. Known-
+support point quantiles use the step inverse on the support grid.
+
+With outcome(discrete) and G/SG without a known-support declaration, the
+Gaussian-proxy counterfactual point quantile is interpolated, while the factual
+point quantile uses the first crossing grid node. Include every observed
+factual atom in grid() for exact bracketed empirical factual quantiles;
+otherwise this factual point inverse remains a numerical-grid approximation.
+
+These calculations define restricted-domain estimates. An ordinary-quantile
+confidence bound beyond an unknown numerical tail must remain open. It must
+not be reported as the
+finite endpoint merely because inversion used a truncated grid. For nodal
+CDF coverage, use outward grid-spacing corrections for ordinary quantiles;
+interpolation of the point estimate alone does not eliminate band discretization.
+The returned marginal lower quantile bounds e(q_l) already include their
+outward mesh correction. QTT bounds are the differences of opposite corrected
+marginal endpoints: lower=q1_lower-qa_upper, upper=q1_upper-qa_lower.
+Do not add a second mesh correction after subtracting those endpoints.
+Known finite support retains its complete grid and known exterior levels.
+
+A fixed percentile calibration mesh protects those declared nodes. A claim
+about a whole continuous percentile interval requires the draft's process
+conditions and sufficiently fine meshes. For known finite support the step
+and breakpoint representation permits whole-interval evaluation; checking
+only a handful of printed quantiles is not the same operation.
+
+The implemented direct calculation uses the ordinary-quantile derivative and
+requires numerical inversion error to be negligible at the sampling scale.
+It does not implement the separate exact derivative of an arbitrary fixed-grid
+interpolated target discussed in the draft. Refine the outcome grid and assess
+stability; a coarse fixed grid is not covered by that software calculation
+merely because the draft also proves a different fixed-grid result.
+
+8. References and scope
+
+The companion paper gives the exact conditions and proofs. Its main
+sampling result concerns two-date panels; the staggered result concerns a
+fixed set of comparisons with one common panel multiplier and the influence
+of any estimated aggregation weights. Aggregate QTTs invert aggregate CDFs;
+averaging cohort QTTs generally defines a different parameter.
+
+Chernozhukov, Fernandez-Val, Melly and Wuthrich (2020), Generic Inference on
+Quantile and Quantile Effect Functions for Discrete Outcomes, Journal of the
+American Statistical Association 115(529), 123-137.
+DOI: 10.1080/01621459.2019.1611581. Endpoint shape correction and inversion
+follow their construction; the software's finite numerical approximation
+still needs to be assessed for the chosen application.

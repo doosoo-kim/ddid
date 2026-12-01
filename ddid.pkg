@@ -1,0 +1,65 @@
+v 3
+d ddid: Distributional difference-in-differences
+d Version 0.8.1-20261130
+d MIT License. Copyright (c) 2026 Doosoo Kim and ddid contributors
+d Requires Stata 17 or later
+d Gaussian, Sieve Gaussian, Flexible Link and Fully Flexible DDID
+d Multiplier inference, CDF inversion, direct/indirect studentized QTT and paired comparisons
+f _ddid_bands.mata
+f _ddid_bootstrap.ado
+f _ddid_collect_post.ado
+f _ddid_direct.mata
+f _ddid_display.ado
+f _ddid_distribution.mata
+f _ddid_domain.ado
+f _ddid_estimate.ado
+f _ddid_finite.mata
+f _ddid_finite_fit.ado
+f _ddid_finite_if.ado
+f _ddid_finite_if.mata
+f _ddid_finite_link.ado
+f _ddid_finite_link.mata
+f _ddid_fit.ado
+f _ddid_if.ado
+f _ddid_if.mata
+f _ddid_infer.ado
+f _ddid_infer_core.ado
+f _ddid_jobguard.ado
+f _ddid_jobmath.ado
+f _ddid_jobmath.mata
+f _ddid_jobread.ado
+f _ddid_jobunlock.ado
+f _ddid_launcher.ado
+f _ddid_load.ado
+f _ddid_pair.ado
+f _ddid_qmle.ado
+f _ddid_qmle_d2.ado
+f _ddid_qmle_lf.ado
+f _ddid_results.ado
+f _ddid_select.ado
+f _ddid_separation.ado
+f _ddid_separation.mata
+f _ddid_shape.mata
+f _ddid_sieve.ado
+f _ddid_sieve.mata
+f _ddid_stack.mata
+f _ddid_stationarity.mata
+f _ddid_varfit.ado
+f _ddid_varfit_d2.ado
+f ddid.ado
+f ddid.sthlp
+f ddid_collect.ado
+f ddid_collect.sthlp
+f ddid_worker.ado
+f ddid_worker.sthlp
+f docs/draft_alignment.txt
+f docs/fullsample_estimation.txt
+f docs/inference.txt
+f docs/quick_guide.txt
+f docs/reference_guide.txt
+f docs/sieve_specification.txt
+f docs/variance_option.txt
+f docs/ddid_quick_user_guide.tex
+f docs/ddid_quick_user_guide.pdf
+f docs/ddid_user_guide.tex
+f docs/ddid_user_guide.pdf

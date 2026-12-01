@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use ddid, please cite the companion working paper and report the software version."
+title: "ddid: Distributional difference-in-differences in Stata"
+type: software
+authors:
+  - family-names: Kim
+    given-names: Doosoo
+version: "0.8.1"
+date-released: 2026-11-30
+repository-code: "https://github.com/doosoo-kim/ddid"
+license: MIT
+preferred-citation:
+  type: report
+  title: "Gaussian Imputation for Distributional Difference-in-Differences with Aggregated Outcomes"
+  authors:
+    - family-names: Kim
+      given-names: Doosoo
+    - family-names: Wooldridge
+      given-names: Jeffrey M.
+  year: 2026
+  notes: "Working paper"

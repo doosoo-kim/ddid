@@ -1,0 +1,166 @@
+GENERAL SPLINE AND POLYNOMIAL SIEVES -- ddid v0.8.1
+
+1. What changed
+
+The existing dimension-indexed polynomial and linear-spline options are
+preserved. The command provides complete polynomial degree, complete fixed-mesh
+linear-spline spaces, and fixed-order B-splines. It does not select a best-fitting
+basis, perform cross-validation, or change the previous Bailey specification.
+The multiplier bootstrap and residual variance for SG/F remain the main
+choices. See inference.txt for the revised continuous calibration and finite-
+support CDF-inversion procedures.
+
+2. Complete polynomial spaces
+
+  ddid y x1 x2 x3, group(d) time(t) id(id) method(all) ///
+      sieve(x1 x2 x3) categorical(region) basis(polynomial) ///
+      mdegree(2) pdegree(2) outcome(continuous) band(cdf)
+
+Specify both degrees. They may differ. With structure(tensor), the space
+contains every product whose continuous polynomial degrees plus the number
+of active categorical blocks is at most the declared degree. Category codes
+are never raised to powers; each block has its fixed nonreference indicators.
+The intercept is included in reported dimensions. With three continuous
+variables and a four-level region, degree one has 7 terms and degree two has
+22: intercept, 3 linear terms, 3 squares, 3 continuous cross-products, 3 region
+contrasts and 9 continuous-by-region interactions. Degree two is not a
+13-term continuous quadratic with additive region indicators; declare that
+restricted interaction structure explicitly through moments()/pscore().
+
+structure(additive) contains separate univariate polynomials and categorical
+main effects; it excludes all cross-products. Such spaces approximate additive
+nuisance functions, not unrestricted multivariate nuisance functions.
+
+Legendre coordinates are evaluated after affine rescaling. They are not
+claimed to be orthonormal under the empirical covariate distribution.
+Nonsingular changes of coordinates preserve the unpenalized function-space
+fits and full influence calculations. Sample min/max rescaling preserves a
+complete polynomial span, while fixed sievebounds() provide an explicit
+covariate domain for checking the theory. A fixed degree is still a restricted
+specification; increasing complete degrees can approximate a richer class.
+
+3. Complete spline spaces
+
+  ddid y x1 x2, group(d) time(t) id(id) method(all) ///
+      sieve(x1 x2) basis(bspline) splineorder(4) ///
+      mlevel(1) plevel(2) sievebounds(0 1 0 1) ///
+      outcome(continuous) band(cdf)
+
+All continuous spline options require prespecified fixed bounds, one lower-
+upper pair per continuous variable. Level L uses 2^L equal intervals on each
+declared interval. The knots are fixed, not selected from outcome data or
+sample quantiles. B-spline order r means polynomial degree r-1; default order
+4 gives cubic splines. Orders 1 through 10 are supported. For continuous
+covariates, order 1 with level 0 is rejected because that space is constant
+only and would omit the required nonconstant covariate contrast. Use an
+explicit constant-only specification if it is intended.
+
+Open endpoint knots are repeated r times. The full univariate B-spline basis
+has J_L = 2^L + r - 1 functions. One function is omitted because ddid includes
+an intercept; this preserves the complete space. The full univariate basis is
+evaluated by the Cox-de Boor recurrence, is nonnegative, and partitions unity including
+both endpoints. Observations outside fixed B-spline bounds cause an error;
+the command does not silently clip covariates or change knots.
+
+For p continuous variables and categorical level counts c_j:
+  tensor dimension   = J_L^p * product_j c_j
+  additive dimension = 1 + p*(J_L-1) + sum_j(c_j-1).
+
+Different mlevel()/plevel() values generate separate moment and propensity
+columns. Coarse B-spline columns are not treated as a prefix of fine columns.
+Both sets, their role-specific maps, exact bounds, order, levels and category
+dictionary are frozen in prepared jobs. Workers do not relearn the basis.
+
+basis(spline) retains the existing continuous linear term plus truncated-
+power hinges at nested dyadic knots. With mlevel()/plevel(), it constructs
+the corresponding complete additive or tensor spaces; these are the same
+function spaces as order-two B-splines on the same mesh. Different levels
+are exact prefixes in this nested hinge representation. Without level
+options, the legacy dimension-indexed prefixes remain unchanged.
+
+Spline approximation improves only up to the fixed spline order. Higher
+smoothness does not yield a higher approximation order for linear splines.
+Use a suitable fixed order and dimension, and check the dimension-dependent
+regularity conditions, rather than treating all spline bases as equivalent
+in approximation error. Tensor dimensions grow rapidly with covariate count.
+Complete spaces exceeding 10,000 terms are rejected before matrix allocation.
+
+4. Dimensions, fitting reductions and diagnostics
+
+Complete degree/level options cannot be combined with mdimension()/pdimension().
+The dimensions are derived, not truncated. Their default is reduction(none),
+so a rank or separation failure is reported rather than silently changing the
+declared complete space. Explicit reduction(rank) or reduction(separation)
+is still available; it can leave an incomplete prefix and must be reported.
+Requested versus used dimensions and reduction reasons are in
+e(sieve_selection). The asymptotic fixed-space argument does not automatically
+justify outcome-dependent basis reduction; the reduction must become inactive
+with probability tending to one, or a separate selection argument is needed.
+
+For legacy automatic calls without complete degree/level declarations, the
+default remains max(main-effect dimension, 2+floor(N_input_units^.28)), capped
+by the finite categorical space where applicable. This is a sample-size rule,
+not cross-validation, an optimal dimension, or a coverage guarantee. Legacy
+prefix calls retain reduction(separation) by default. Explicit moments()/
+pscore() calls retain reduction(none).
+
+Stored results:
+  e(sieve_space): prefix, complete_degree, complete_spline, or explicit.
+  e(sieve_dimension_rule): sample_size_heuristic, user_dimensions,
+      user_degrees, user_levels, or explicit.
+  e(sieve_mdegree), e(sieve_pdegree): declared complete degrees (0 if absent).
+  e(sieve_mlevel), e(sieve_plevel): declared mesh levels (-1 if absent).
+  e(sieve_splineorder): B-spline order, 2 for linear hinges, missing otherwise.
+  e(sieve_mdimension), e(sieve_pdimension): total requested dimensions.
+  e(sieve_mmapping), e(sieve_pmapping): maps for each nuisance space before
+      any fitting reduction; columns follow e(sieve_vars).
+  e(sieve_mapping): map of the largest generated mesh/degree (legacy name).
+  e(sieve_bounds), e(sieve_category_levels): fixed numerical definitions.
+  e(sieve_design): input rows, total columns, empirical Gram rank, maximum
+      empirical normalized row norm, separately for moments and propensity.
+  e(sieve_selection): actual retained dimensions and reasons by fit/comparison.
+
+The empirical normalized row norm is sqrt(max_i b_i'(B'B/n)^(-1)b_i), when
+the input Gram has full numerical rank; it is missing otherwise. It is a
+descriptive, coordinate-invariant diagnostic, not a bound on the population
+supremum. Full-input rank does not ensure rank within every source/fold.
+Consult e(sieve_selection) and fitting failures as well.
+
+5. Relation to inference theory in the companion paper
+
+The theory concerns the normalized sieve span and its approximation, not a
+uniform bound on arbitrary raw coordinates. It allows ordinary polynomial
+and fixed-order spline bases subject to their own normalized-envelope,
+Gram, moment, approximation-bias and influence-function loading conditions.
+Under the corresponding covariate regularity, local spline envelopes can
+grow like sqrt(K), whereas global polynomial envelopes can grow like K.
+The package does not estimate the population smoothness or verify these
+conditions from the data. The sample-size exponent .28 cannot be read as a
+universal sufficient rate for either family. A fixed-degree or fixed-level
+fit does not establish a nonparametric approximation claim by itself.
+
+Select degrees, spline order and mesh before using the inference sample, or
+use an independent pilot/design sample and freeze them. Reusing a same-sample
+cross-validation choice requires additional selection justification; it is
+not supplied automatically here. Specification sensitivity is appropriate.
+Additive spaces require additive nuisance structure (or an explicit small
+approximation error); full tensors/full growing polynomial spaces have a
+different approximation scope.
+
+Arbitrary user-generated fixed-rank spline/polynomial bases remain available
+through moments()/pscore(); their columns are likewise frozen for multiplier
+inference. The complete residual mean/variance cross derivative remains in
+the SG/F influence function. Positive residual variances and positive sample
+standard errors do not establish the population inference assumptions.
+
+References: de Boor, A Practical Guide to Splines (revised ed., 2001);
+Newey (1997), Convergence rates and asymptotic normality for series estimators,
+Journal of Econometrics 79, 147-168; Belloni, Chernozhukov, Chetverikov and
+Kato (2015), Some new asymptotic theory for least squares series: pointwise
+and uniform results, Journal of Econometrics 186, 345-366. The precise DDID
+conditions and proofs are in the companion paper.
+
+Fixed full-sample working spaces are also covered by the draft's corollary
+"Fixed working specifications," including misspecified pseudo-true score roots.
+Their targets are the shaped working predictions, with the corresponding
+causal-target qualifications; see fullsample_estimation.txt.

@@ -1,0 +1,23 @@
+ddid v0.8.1, 30 November 2026
+
+Checks completed in Stata 17/MP using fixed inputs
+
+- Direct QTT standard errors agree with the centered influence norm divided
+  by the independent unit count. A fixed example gives a different standard
+  deviation across multiplier draws. The standard error and critical value
+  agree with the separate influence and multiplier calculations.
+- The paired quantile effects cancel the common factual component. Direct
+  standard errors use the within-unit influence difference. Direct bands
+  report a zero-scale or boundary failure on the corresponding fixed cases.
+- Direct standard errors for all four estimators and for a paired contrast
+  are stable to a change of draw count with the fits fixed. Automatic and
+  explicit inference routes and continuous point inversion were checked.
+- Serial execution agrees with preparing, running each of eight partitions,
+  and collecting a fixed multiplier job. Staggered panels, CDF aggregation,
+  paired contrasts, and the fixed-wave repeated-cross-section path were
+  exercised. Residual-variance derivatives and general sieve checks passed.
+- Known-support L and F were checked on fixed panels, including unused support
+  values and support separation. The separate finite-support rerun package
+  matches public ddid on a fixed panel with matched multiplier weights.
+- Isolated net installation and rendering of all three Stata help files
+  succeeded.

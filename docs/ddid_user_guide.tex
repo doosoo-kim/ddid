@@ -1,0 +1,372 @@
+% ddid 0.8.1 User Guide. Standalone source. Compile twice with pdfLaTeX.
+\documentclass[10pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern,textcomp}
+\usepackage[letterpaper,left=48bp,right=48bp,top=65bp,bottom=54bp,
+ headheight=22bp,headsep=12bp,footskip=26bp]{geometry}
+\usepackage{xcolor,fancyhdr,listings,amsmath,amssymb,booktabs,array,enumitem}
+\usepackage[unicode,hidelinks]{hyperref}
+\usepackage{titlesec,needspace}
+\renewcommand{\familydefault}{\sfdefault}
+\definecolor{GuideInk}{HTML}{142D42}
+\definecolor{GuideText}{HTML}{243947}
+\definecolor{GuideTeal}{HTML}{126460}
+\definecolor{GuideMuted}{HTML}{546979}
+\definecolor{GuideRule}{HTML}{C5D4D6}
+\definecolor{GuideCode}{HTML}{214C72}
+\definecolor{GuideCodeBG}{HTML}{F5F7F9}
+\definecolor{GuideNoteBG}{HTML}{EEF5F4}
+\hypersetup{pdftitle={ddid 0.8.1 | User Guide},pdfauthor={Doosoo Kim},
+ pdfsubject={Distributional difference-in-differences in Stata}}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\textcolor{GuideInk}{\bfseries\large ddid}}
+\fancyhead[R]{\textcolor{GuideMuted}{\footnotesize USER GUIDE \quad / \quad 0.8.1}}
+\fancyfoot[L]{\textcolor{GuideMuted}{\footnotesize Doosoo Kim \enspace | \enspace User Guide}}
+\fancyfoot[R]{\textcolor{GuideMuted}{\footnotesize\thepage\ / \pageref*{guide-last-page}}}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{GuideRule}\leaders\hrule height .55bp\hfill}}
+\renewcommand{\footrule}{\hbox to\headwidth{\color{GuideRule}\leaders\hrule height .55bp\hfill}\vskip 5bp}
+\setlength{\parindent}{0pt}\setlength{\parskip}{4bp}\setlength{\emergencystretch}{1em}
+\raggedright\raggedbottom
+\titleformat{\section}{\Large\bfseries\color{GuideInk}}{\thesection}{.7em}{}
+\titleformat{\subsection}{\large\bfseries\color{GuideTeal}}{\thesubsection}{.7em}{}
+\titlespacing*{\section}{0pt}{0pt}{8pt}
+\titlespacing*{\subsection}{0pt}{9pt}{3pt}
+\setcounter{tocdepth}{1}
+\newcommand{\cmd}[1]{\textcolor{GuideCode}{\texttt{#1}}}
+\newcommand{\topic}[1]{\par\addvspace{5pt}{\fontsize{12}{15}\selectfont\bfseries\color{GuideTeal}#1\par}\nopagebreak}
+\newcommand{\note}[2]{\par\addvspace{3pt}\begingroup\setlength{\fboxsep}{8pt}%
+\noindent\colorbox{GuideNoteBG}{\begin{minipage}{\dimexpr\linewidth-2\fboxsep\relax}
+\raggedright\fontsize{9.5}{13}\selectfont\textcolor{GuideTeal}{\bfseries#1}\par #2\end{minipage}}\endgroup\par}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\setlist{leftmargin=17pt,itemsep=2pt,topsep=3pt}
+\renewcommand{\arraystretch}{1.20}
+\lstset{basicstyle=\ttfamily\fontsize{9.2}{12.4}\selectfont\color{GuideCode},
+ backgroundcolor=\color{GuideCodeBG},frame=single,framerule=0pt,framesep=5bp,
+ xleftmargin=6bp,xrightmargin=6bp,aboveskip=5bp,belowskip=5bp,
+ columns=fullflexible,keepspaces=true,showstringspaces=false,upquote=true,
+ breaklines=true,breakatwhitespace=true}
+\newcommand{\chapterpage}[2]{\clearpage\section{#1}\label{#2}}
+\begin{document}
+\color{GuideText}\fontsize{10.25}{14.4}\selectfont
+\pdfbookmark[0]{User Guide}{cover}
+{\small\bfseries\color{GuideTeal}CURRENT RELEASE / 30 NOVEMBER 2026\par}
+\vspace{14pt}
+{\fontsize{32}{36}\selectfont\bfseries\color{GuideInk}ddid 0.8.1\par}
+\vspace{5pt}
+{\fontsize{22}{27}\selectfont\color{GuideMuted}User Guide\par}
+\vspace{15pt}
+{\large Distributional difference-in-differences in Stata\par}
+\vspace{12pt}
+How would the outcome distribution among treated units have changed without treatment?
+The command estimates that counterfactual distribution and compares its quantiles with the observed treated quantiles. This guide covers the four estimators in \emph{Gaussian Imputation for Distributional Difference-in-Differences with Aggregated Outcomes}, by Doosoo Kim and Jeffrey M. Wooldridge.
+
+\topic{A first analysis}
+Start with a two-period panel, a treated group, an untreated comparison group, and covariates measured before treatment. Estimate Gaussian imputation alongside Flexible DiD on the same sample. Use their paired difference to see which conclusions depend on the Gaussian specification. Sieve Gaussian and Flexible Link help distinguish sensitivity to the conditional moment models from sensitivity to the distributional shape.
+
+\note{Version 0.8.1}{Direct studentized quantile-effect bands use standard errors calculated from the estimated unit-level influences. A paired comparison differences those influences within each unit. The multiplier draws determine the simultaneous critical value.}
+
+\topic{Install in a fresh Stata session}
+Stata 17 or later is required. Extract the repository ZIP, change to the directory containing \cmd{ddid.pkg}, and run the following.
+\begin{lstlisting}
+net install ddid, from("`c(pwd)'") replace
+which ddid
+help ddid
+\end{lstlisting}
+The version line should read \cmd{0.8.1 30nov2026}. When upgrading, \cmd{which ddid, all} identifies older copies, including the separate command distributed with the Kim--Wooldridge (2025) paper. The present package requests that estimator with \cmd{method(kw)}.
+
+\vfill
+{\color{GuideMuted}Doosoo Kim\par
+Build \cmd{0.8.1-20261130}. Editable \LaTeX{} sources accompany both user guides.}
+
+\clearpage
+\pdfbookmark[0]{Contents}{contents}
+\tableofcontents
+\vspace{12pt}
+\topic{Which example should I start with?}
+\begin{tabular}{@{}L{.34\linewidth}L{.61\linewidth}@{}}
+\toprule
+Data or question & Example in the repository \\\midrule
+Two-period panel & \cmd{examples/panel.do} generates data and estimates all four methods. Sections~\ref{sec:panel}--\ref{sec:inference} use its variables.\\
+Gaussian versus Flexible DiD & \cmd{examples/paired\_continuous.do} gives a template for the paired continuous-outcome analysis.\\
+Ordered categories or a bounded count & \cmd{examples/finite\_support.do} gives a template for a known common support and finite covariate cells.\\
+Adoption in different years & \cmd{examples/staggered.do} generates a panel and aggregates by event time.\\
+Independent samples across waves & \cmd{examples/repeated\_cross\_sections.do} illustrates the repeated-cross-section interface.\\
+\bottomrule
+\end{tabular}
+
+\chapterpage{Two-period panels and a first estimate}{sec:panel}
+The usual input is one row per unit and date. The outcome varies over time. Treatment group is coded 0 or 1 and stays fixed within a unit. Any two distinct numeric dates can be used. The earlier one is the baseline. The covariates used by the command are pretreatment values repeated on both rows. An example is county income measured in the baseline year, including when income subsequently changes.
+
+\subsection{Run the bundled panel example}
+From the extracted repository root, save any data you need before running the example. Its do-file clears the data in memory, creates an artificial panel with 800 people observed at two dates, and leaves its data in memory. Its three arguments are the package path, number of draws, and number of workers. Zero draws requests point estimates.
+\begin{lstlisting}
+do examples/panel.do "`c(pwd)'" 0 1
+isid person post
+bysort person (post): assert _N == 2 & treated == treated[1] & x == x[1]
+tabulate treated post
+\end{lstlisting}
+The bundled point-estimation call gives median QTTs of 2.050 (G), 2.054 (SG), 2.064 (L) and 2.046 (F) on its specified outcome grid. Here \cmd{treated} is group membership, \cmd{post} identifies the second date and \cmd{x2} is the square of \cmd{x}. To estimate bands on the same grid, run
+\begin{lstlisting}
+ddid y x, group(treated) time(post) id(person) method(all) ///
+    gvars(x) moments(x x2) pscore(x) outcome(continuous) ///
+    grid(-5(.1)8) band(cdf) reps(999) seed(8181)
+matrix list e(qtt)
+matrix list e(qtt_l)
+matrix list e(qtt_u)
+\end{lstlisting}
+The first two columns identify the report and percentile. Read the remaining columns by their estimator names. At the median a value of 2, for example, means that the observed treated median exceeds that estimator's untreated counterfactual median by two outcome units. A difference of marginal quantiles does not identify the median of individual treatment effects.
+
+\subsection{Use the command on your data}
+Use \cmd{group()} for a two-date group comparison and \cmd{cohort()} for staggered adoption. Both take \cmd{time()}. Supplying \cmd{id()} declares a panel. Omitting it invokes the repeated-cross-section interface. Factor variables can be used as regressors. Stata estimation weights are unsupported in this release. Inspect the count of treated and comparison units, covariate overlap, and completeness of both rows before fitting.
+
+\note{Result handling}{\cmd{ddid} with no arguments replays the active estimates. Use \cmd{ereturn list} to inspect the result and \cmd{estimates store name} before another estimation call. The individual and paired estimates are available in named matrices described in Section~\ref{sec:results}.}
+
+\chapterpage{What the four estimators identify}{sec:targets}
+For treated units at the post-treatment date, let \(F_1\) be the observed outcome CDF and \(F_0\) the CDF they would have had without treatment. For a percentile \(0<\tau<1\), the quantile treatment effect on the treated (QTT) is
+\[
+       \Delta(\tau)=F_1^{\leftarrow}(\tau)-F_0^{\leftarrow}(\tau).
+\]
+All four methods use the same observed treated distribution in a common report. Their predictions for \(F_0\) differ. The maintained design requires an untreated comparison group, overlap, and a baseline unaffected by treatment. The moment restrictions specify parallel changes in conditional untreated means and log variances. They do not uniquely determine an outcome distribution.
+
+\begin{tabular}{@{}L{.21\linewidth}L{.73\linewidth}@{}}
+\toprule
+Estimator & Counterfactual construction \\\midrule
+Gaussian (G) & Fit parsimonious models for means and log standard deviations by Gaussian quasi-maximum likelihood. Evaluate the imputed conditional Gaussian CDF at each treated unit's covariates and average.\\
+Sieve Gaussian (SG) & Use flexible conditional mean and variance regressions, and retain the conditional Gaussian shape. There is no propensity fit for SG.\\
+Flexible Link (L) & Use G's moments and estimate a common standardized distribution from untreated postperiod residuals. This permits skewness or other departures from Gaussian shape common to the standardized postperiod law.\\
+Flexible DiD (F) & Permit conditional standardized distributions to vary with covariates. Combine the treated-baseline, comparison-post, and comparison-baseline standardized distributions with DiD signs and propensity weighting. This requires parallel changes in the conditional standardized distributions.\\
+\bottomrule
+\end{tabular}
+
+\subsection{Interpreting a comparison}
+Comparing G with SG holds the Gaussian shape restriction fixed while changing the moment functions. Comparing G with L holds the parametric moment specification fixed while changing the standardized distribution. F allows richer moments and standardized distributional changes. A discrepancy can also reflect sampling variability, overlap, and the quality of the fitted models. Inference for the difference uses a paired band (Section~\ref{sec:inference}).
+
+With correctly specified moments, G and SG estimate Gaussian-proxy distributions. Interpreting the resulting bands as causal QTT bands also requires exact Gaussian justification, sufficiently small approximation error at the inference scale, or a justified bias allowance. A fixed misspecified working model can instead describe its own population prediction. Causal interpretation of L and F has its own identifying restrictions.
+
+\note{Estimator names in Stata}{\cmd{method(gaussian)} is the default. \cmd{method(all)} requests G, SG, L, F. \cmd{method(both)} requests G and F. \cmd{method(sieve\_gaussian)} and \cmd{method(flexible\_link)} request SG and L individually. \cmd{method(flexible)} requests F, also called Fully Flexible. \cmd{method(kw)} applies distributional DiD at original outcome thresholds.}
+
+\chapterpage{Conditional means, variances and propensity scores}{sec:models}
+\cmd{gvars()} supplies G/L moment regressors. \cmd{moments()} supplies SG/F mean and variance regressors. \cmd{pscore()} supplies propensity regressors for F and KW. Each omitted list defaults to the positional covariates for that role. Merely requesting F does not generate a nonlinear propensity specification. Use explicit columns or declare a sieve.
+
+\subsection{Positive residual-based variance}
+Within a training sample, SG and F first fit the mean by least squares. They fit the same basis \(B(X)\) to the residual variance as \(v(X)=\exp\{B(X)'\gamma\}\), minimizing \(\sum_i[\log v(X_i)+(Y_i-\widehat m(X_i))^2/v(X_i)]\).
+The implied variance is positive when the fit succeeds. The influence calculation accounts for both fitted stages. \cmd{varmethod(residual)} is the default. The legacy \cmd{varmethod(rawmoment)} option is available for replication.
+
+\subsection{Declare the two sieve spaces}
+On the panel example, the first call requests a quadratic polynomial for both roles. In the second, \cmd{x01} puts the example regressor on a known unit interval. The example uses a cubic B-spline (order four) with two equal intervals for each role.
+\begin{lstlisting}
+ddid y x, group(treated) time(post) id(person) method(all) ///
+    gvars(x) sieve(x) mdegree(2) pdegree(2) reps(0)
+
+generate double x01 = normal(x)
+ddid y x01, group(treated) time(post) id(person) method(all) ///
+    gvars(x) sieve(x01) basis(bspline) splineorder(4) ///
+    mlevel(1) plevel(1) sievebounds(0 1) reps(0)
+matrix list e(sieve_design)
+\end{lstlisting}
+Supply a pair of bounds per continuous variable when using fixed bounds. With \cmd{basis(bspline)}, every included value must fall within them. Use \cmd{categorical()} for categorical indicators. \cmd{basis(spline)} gives piecewise-linear splines. \cmd{structure(tensor)} includes products according to the declared space. \cmd{structure(additive)} restricts the model to additive functions. Set the two degrees or levels together. Their dimensions are then implied; a separate \cmd{mdimension()} or \cmd{pdimension()} is incompatible. In the older dimension-based construction the default dimension follows a sample-size rule. The command does not select a basis by cross-validation, AIC or BIC.
+
+\subsection{Fit on folds or all eligible panels}
+Regular SG/F use two whole-panel folds. With few controls or treated panels, a training fold can lack variation. For a prespecified fixed working model, \cmd{nocrossfit} (equivalently \cmd{folds(1)}) fits on all eligible source observations. Fitting remains subject to rank, positive-variance and overlap requirements. The paper's growing-sieve result uses cross-fitting. With a growing sieve fitted on the full sample, inference requires additional control of same-sample estimation errors and estimated influences. G, L, KW and the known-support L/F fits are already unsplit. Check \cmd{e(N\_balance\_dropped)} and the estimation sample when comparing separate calls.
+
+\chapterpage{CDF bands, outcome domains and inversion}{sec:cdf}
+\cmd{band(cdf)} is the default. For a given estimator and report, the multiplier procedure calibrates a joint maximum over the factual and counterfactual CDFs on the computational outcome grid. It studentizes CDF coordinates using estimated influence scales. It then clips the endpoints to \([0,1]\), increasingly rearranges them, and inverts them separately for each distribution. If \([\ell_j,u_j]\) covers \(F_j\) jointly for \(j=0,1\), the resulting QTT band is
+\[
+  \big[\,u_1^{\leftarrow}(\tau)-\ell_0^{\leftarrow}(\tau),\ 
+         \ell_1^{\leftarrow}(\tau)-u_0^{\leftarrow}(\tau)\,\big].
+\]
+The construction accommodates jumps provided the joint CDF inference is valid. It can cover the QTT more frequently than the nominal level. It does not require a QTT standard error. This distinction also applies to \cmd{method(kw)}. Version 0.8.1 has no fully unstudentized multiplier-band option.
+
+\subsection{Choose the outcome and percentile ranges separately}
+\begin{tabular}{@{}L{.28\linewidth}L{.66\linewidth}@{}}
+\toprule
+What changes & Default and interpretation \\\midrule
+Outcome bounds for inversion & \cmd{ypercentiles(2.5 97.5)} uses the fitted percentiles of each reported factual or counterfactual distribution. \cmd{yrange(lo hi)} instead specifies fixed outcome-unit limits. Choose one rule in advance.\\
+Outcome grid for CDFs & \cmd{ngrid(101)} supplies regular nodes, supplemented by required domain endpoints. \cmd{grid()} supplies explicit nodes. Shaping and CDF calibration use the full computational grid.\\
+QTT reporting interval & \cmd{qrange(.05 .95)} is in probabilities. \cmd{quantiles()} sets printed percentiles. The defaults on this interval are .05, .25, .50, .75 and .95.\\
+Percentile mesh & \cmd{qtgrid()} defines the mesh for studentized QTT calibration. The default uses 201 nodes, with printed probabilities included. A custom mesh must span and stay inside \cmd{qrange()}.\\
+\bottomrule
+\end{tabular}
+
+\subsection{Read tail bounds correctly}
+Inversion searches for the first crossing within the specified marginal outcome bounds. Continuous point quantiles use linear interpolation. The known-support procedure uses the first support point reaching the probability. The marginal domains are frozen for resampling and leave the sample intact.
+
+If the data do not bracket an ordinary quantile confidence limit, the corresponding endpoint can be open. Preserve the infinity flags when exporting. Marginal lower bounds include the outward adjustment for a finite outcome grid. The returned QTT limits already difference the adjusted endpoints. For a continuous outcome, compare estimates and bounds on finer numerical grids. Simultaneous coverage of a fixed mesh extends to a continuous interval only under additional smoothness and grid-refinement conditions.
+
+\chapterpage{Studentized QTT bands and paired comparisons}{sec:inference}
+\cmd{vce(multiplier)} fits each nuisance model once. One independent standard-normal weight per panel multiplies that panel's centered influence contribution across dates, thresholds and estimators. Its influence includes fitted-nuisance uncertainty. \cmd{reps(999)} is the default. Use \cmd{level()} to set the confidence level and \cmd{seed()} for reproducibility. The legacy \cmd{vce(bootstrap)} refits the models on resampled units.
+
+\subsection{Regular continuous outcomes}
+\cmd{outcome(continuous) band(studentized)} requires regular interior crossings, positive marginal slopes, positive limiting QTT scales and an adequate numerical grid. Under multiplier inference, \cmd{qttmethod(auto)} uses direct linearization for F and indirect inversion for G, SG, L and KW. An explicit \cmd{qttmethod(direct)} or \cmd{qttmethod(indirect)} selects a common algorithm. Direct calibration requires multiplier inference.
+
+In the direct calculation the factual quantile influence is its negative CDF influence divided by the local marginal density. Subtract the counterfactual quantile influence to obtain \(\widehat\phi_i(\tau)\). For \(N\) independent panels the standard error at a percentile is
+\[
+    \widehat s(\tau)=N^{-1}\sqrt{\sum_{i=1}^{N}
+              [\widehat\phi_i(\tau)-\overline{\widehat\phi}(\tau)]^2}.
+\]
+The multiplier critical value comes from the largest absolute standardized deviation across the QTT mesh. Indirect calibration shapes and inverts perturbed CDFs and uses the standard deviation of the resulting quantile-effect draws. \cmd{densitybandwidth()} controls the direct marginal density calculation. \cmd{bandwidth()} concerns the regular L/F influence calculations. A positive estimated standard error does not establish population regularity.
+
+\subsection{How much does the Gaussian restriction matter?}
+\begin{lstlisting}
+ddid y x, group(treated) time(post) id(person) method(both) ///
+    gvars(x) moments(x x2) pscore(x) outcome(continuous) ///
+    band(studentized) pair(gaussian flexible) qrange(.10 .90) ///
+    qtgrid(.10(.005).90) reps(999) seed(8181)
+matrix list e(pair_qtt)
+matrix list e(pair_status)
+\end{lstlisting}
+The ordered difference is \(\widehat\Delta_G-\widehat\Delta_F
+=\widehat Q_{0,F}-\widehat Q_{0,G}\). The common factual quantile cancels. Their counterfactual CDF contrast has the order \(F_{0,G}-F_{0,F}\). The paired band accounts for shared panels. Overlap of two separately reported bands cannot answer the same question.
+
+\cmd{pairband()} defaults to the individual \cmd{band()} choice. A paired studentized contrast uses direct calibration under multiplier \cmd{qttmethod(auto)}. \cmd{band(cdf) pairband(studentized)} can be appropriate when both counterfactual quantiles are regular even if the factual distribution has atoms. To assess agreement, prespecify \cmd{tolerance()} in outcome units or \cmd{cdftolerance()} in probability units. Agreement requires the entire relevant band to lie strictly inside the margin. Each estimator, report and paired contrast has its own simultaneous band.
+
+\chapterpage{Outcomes on a known finite support}{sec:finite}
+Suppose the outcome is an ordered score taking the values 0, 1, 2, 3 or 4. The range is known from the scoring rule, even if a treatment group records no 4s. Here \cmd{support(0 1 2 3 4)} specifies all possible values of both potential outcomes. The grid can be unevenly spaced. The QTT is measured in the units of the chosen outcome coding.
+
+\subsection{Flexible Link and Flexible DiD on the complete grid}
+The following template assumes a canonical two-date panel with \cmd{id}, \cmd{d}, \cmd{t}, \cmd{y} and a pretreatment category \cmd{cell} repeated on both rows. It uses a saturated moment specification for L in that category. Use the actual values from your outcome definition.
+\begin{lstlisting}
+assert inlist(y,0,1,2,3,4) if !missing(y)
+tabulate cell d if t == 0
+ddid y i.cell, group(d) time(t) id(id) method(finite_all) ///
+    outcome(discrete) support(0 1 2 3 4) band(cdf) ///
+    qrange(.05 .95) reps(999) seed(8181)
+matrix list e(qtt)
+matrix list e(qtt_l)
+matrix list e(qtt_u)
+\end{lstlisting}
+\textbf{F} groups the joint positional covariate values into finite cells. It estimates saturated moments and propensity scores and uses separated transformed cutpoints inside outcome gaps. Each relevant cell needs observations in both groups and positive source variances. In a sparse design, many distinct covariate combinations can make this estimator infeasible.
+
+\textbf{L} uses its parametric moments, a common standardized postperiod distribution and midpoints between successive support values. A numeric variable with three categories imposes a linear regressor if entered without \cmd{i.}. With several categorical variables, specify full interactions if the intended L moment fit is saturated. With continuous covariates, fit L separately using \cmd{method(flexible\_link)}. Its justification requires stable donor-to-recipient midpoint classifications. A separation failure is an unavailable result.
+
+\subsection{What the band covers}
+For both estimators, \cmd{finiteradius()} sets the separation threshold in outcome units. Its default equals \(0.05\) times the smallest support gap times \(N^{-1/3}\), where \(N\) is the number of panels. L checks distances from fixed midpoints. F uses its fitted cutpoints in the outcome gaps.
+
+The procedure constructs simultaneous marginal CDF bands, shapes their endpoints, inverts them on the complete support and differences the opposite quantile limits. A joint CDF coverage event protects the entire QTT step function on the reported interval, including shared CDF levels. Zero probability at a listed value is allowed, and the QTT band can be conservative. Read \cmd{e(qtt\_l)} and \cmd{e(qtt\_u)} at the reported percentiles. To inspect another step, include the percentile in \cmd{quantiles()} and keep \cmd{qrange()} fixed.
+
+The known-support route supports L and F for two-period panels. Omit \cmd{grid()}, \cmd{yrange()} and \cmd{ypercentiles()}. A G or SG analysis of recorded counts instead uses a continuous Gaussian-proxy counterfactual without \cmd{support()}. With \cmd{outcome(discrete)}, include factual atoms in \cmd{grid()} for accurate bracketed factual quantiles. The continuous studentized-QTT method requires a regular continuous target.
+
+\chapterpage{Adoption cohorts, calendar time and aggregation}{sec:cohort}
+In staggered panels, give the first treatment date in \cmd{cohort()}, using zero for never-treated units. Positive dates in \cmd{cohort()} and the dates in \cmd{time()} use the same units. Specify \cmd{id()}. Each comparison uses the treated cohort and controls eligible at the target date. The default \cmd{controls(notyet)} includes never-treated and later-treated units still untreated then. \cmd{controls(never)} restricts comparisons to never-treated units.
+
+\subsection{One pretreatment baseline per cohort}
+The default takes the latest observed date before each cohort's adoption. This equals \(g-1\) on a regular annual sequence with that year available. To require particular baselines or postperiods, pass a three-column matrix of cohort, post-treatment date and baseline date. Missing baseline observations within an included panel need attention before estimation. \cmd{baseline()} sets one common calendar date across cohorts.
+\begin{lstlisting}
+* Template on panel data with first treatment year g (zero for never)
+matrix G = (1969,1971,1968 \ 1970,1971,1969)
+ddid y x, cohort(g) time(year) id(id) comparisons(G) ///
+    controls(notyet) method(both) aggregate(calendar) ///
+    outcome(continuous) band(cdf) reps(999)
+matrix list e(reports)
+matrix list e(qtt)
+\end{lstlisting}
+In this example the report for calendar year 1971 pools the two comparisons. The cohort-specific reports are also returned. \cmd{aggregate(none)} keeps only the comparisons. Use \cmd{aggregate(event)}, \cmd{aggregate(cohort)}, or \cmd{aggregate(calendar)} to pool within the named dimension. The staggered default, \cmd{aggregate(overall)}, adds a single pooled report. Check the report identifiers, cohort, target date, baseline date, event time, target count and aggregation indicator in \cmd{e(reports)}.
+
+\subsection{Interpreting a pooled quantile effect}
+For panels, comparison weights are proportional to their treated target counts within the requested aggregate. If cohort \(g\) enters at several postperiods, its eligible observations contribute to each included comparison. The command averages factual and counterfactual CDFs separately and then inverts each mixture. The QTT of those two mixtures generally differs from the weighted average of the constituent QTTs. The common-panel multipliers retain dependence across the included comparisons and account for estimated aggregation shares. A band for a given aggregate protects that curve; the other aggregate or cohort curves have separate bands.
+
+\subsection{Repeated cross sections}
+Omitting \cmd{id()} selects repeated cross sections, where individual observations are the sampling units. \cmd{sampling(pooled)} is the default. \cmd{sampling(fixedwave)} holds wave sizes fixed and centers influences within waves. This interface requires the relevant sampling and stationarity conditions in addition to identifying assumptions. The panel results in the companion paper do not supply those conditions. The known finite-support L/F routine requires a two-date panel.
+
+\chapterpage{Reading results and diagnosing a failed fit}{sec:results}
+Run \cmd{ereturn list} after estimation or collection. The first column of most tables is a report identifier that matches \cmd{e(reports)}. Missing numerical output can indicate an open limit, an unavailable calculation, or an unrequested result. Consult the companion flags before exporting.
+
+\begin{tabular}{@{}L{.40\linewidth}L{.54\linewidth}@{}}
+\toprule
+Matrix or group of matrices & What to inspect \\\midrule
+\cmd{e(qtt)}, \cmd{e(qtt\_l)}, \cmd{e(qtt\_u)} & Estimates and bounds at the reported percentiles, with a column for each requested estimator.\\
+\cmd{e(qtt\_linf)}, \cmd{e(qtt\_uinf)}, \cmd{e(qtt\_empty)}, \cmd{e(qtt\_critical)} & Open lower and upper endpoints, empty-band flags, and the critical value and availability by report and method.\\
+\cmd{e(domains)}, \cmd{e(qtruncated)} & Marginal inversion bounds and truncation indicators. Inspect both if tails are open or estimates pile up at an endpoint.\\
+\cmd{e(cdf)}, \cmd{e(cdf\_pair\_l)}, \cmd{e(cdf\_pair\_u)} & Shaped CDFs and jointly calibrated factual/counterfactual limits actually used for individual QTT inversion.\\
+\cmd{e(qtt\_method\_status)}, \cmd{e(qtt\_full\_grid)}, \cmd{e(qtt\_density)} & Under studentized QTT inference, algorithm, status, estimated bands across the mesh and, for direct calibration, marginal slopes.\\
+\cmd{e(pair\_qtt)}, \cmd{e(pair\_qtt\_grid)}, \cmd{e(pair\_cdf)}, \cmd{e(pair\_status)} & Ordered estimator comparisons on the reporting or full calibration mesh, and availability or requested agreement results.\\
+\cmd{e(diagnostics)}, \cmd{e(sieve\_selection)}, \cmd{e(numerical\_diagnostics)} & Cell and fit diagnostics, any reduction in the fitted basis, and available likelihood verification details.\\
+\bottomrule
+\end{tabular}
+
+\topic{Extract the paired median for one report}
+After the paired call in Section~\ref{sec:inference}, list the median with its availability and open-endpoint flags. The original panel is restored afterward.
+\begin{lstlisting}
+matrix P = e(pair_qtt)
+preserve
+clear
+svmat double P, names(col)
+list tau point lower upper lower_open upper_open available ///
+    if report==1 & abs(tau-.5)<1e-10, noobs
+restore
+\end{lstlisting}
+
+\subsection{Three problems that change what can be reported}
+\textbf{A sparse group or fold.} Check cell counts, outcome variation and propensity overlap. A basis can lose rank within a training cell. If you fit a smaller model or use the full sample, report the specification and any change in the sample.
+
+\textbf{A missing or unstable tail.} Examine the marginal CDF near the requested crossing. A finer grid addresses discretization. Sparse tails may still give open bounds. For studentized bands, also inspect the marginal density estimates and QTT standard errors.
+
+\textbf{A numerical bound binds.} Check \cmd{vfloor()}, \cmd{variancebound()}, \cmd{meanbound()} and \cmd{pclip()}. Active bounds can affect the estimand and its inference. The independent-pilot options \cmd{trimbin()}, \cmd{pilot()} and \cmd{trimcut()} select a retained population. Document that population when reporting trimmed results.
+
+\chapterpage{Parallel workers and reproducible reporting}{sec:workers}
+A serial run needs one Stata session. To split the multiplier draws over eight sessions, prepare one job in a new directory. The example below uses the two-period panel from Section~\ref{sec:panel}. Start from a saved copy or rerun the bundled example if those data are no longer in memory.
+\begin{lstlisting}
+ddid y x, group(treated) time(post) id(person) method(both) ///
+    gvars(x) moments(x x2) pscore(x) outcome(continuous) ///
+    band(cdf) pair(gaussian flexible) reps(999) seed(8181) ///
+    prepare workers(8) workdir("C:/work/ddid_job_01")
+\end{lstlisting}
+Use an accessible parent directory and a fresh job name. Input data, fitted specifications, domains, code and multiplier influences are frozen with the job. The commands below illustrate the first and last worker calls. In the six other sessions use one distinct number from 2 to 7.
+\begin{lstlisting}
+* First Stata session
+ddid_worker using "C:/work/ddid_job_01", worker(1)
+* Eighth Stata session
+ddid_worker using "C:/work/ddid_job_01", worker(8)
+\end{lstlisting}
+After all workers finish, collect once in a Stata session with the package installed.
+\begin{lstlisting}
+ddid_collect using "C:/work/ddid_job_01"
+matrix list e(pair_status)
+matrix list e(qtt)
+\end{lstlisting}
+Collection checks the job settings, expected replications and stored draws. Re-running the same partition reuses verified completed work. Keep failed draws and the worker logs for diagnosis. If a lock is present, first determine whether the corresponding process is still running. Recreate a job in a fresh directory after changing options, sample, or software build. \cmd{ddid\_collect, raw}, with the same \cmd{using} directory, returns validated draws in \cmd{r(draws)} without posting new estimates.
+
+\topic{What to record with an empirical table}
+Report the treatment and comparison populations, baseline and post dates, sample counts, outcome units, estimator and fitted covariate spaces, cross-fitting choice, variance specification, band construction and confidence level. Include the domain and grid, percentile range, number of multiplier draws and seed. Indicate the order of a paired comparison and any prespecified tolerance. For counts or ordered outcomes, state the complete known grid and explain unavailable bands.
+
+\topic{References}
+Kim, D., and J. M. Wooldridge (2026). \emph{Gaussian Imputation for Distributional Difference-in-Differences with Aggregated Outcomes}. Working paper.
+
+Kim, D., and J. M. Wooldridge (2025). Difference-in-Differences Estimator of Quantile Treatment Effect on the Treated. \emph{Journal of Business \& Economic Statistics} 43, 401--412. \href{https://doi.org/10.1080/07350015.2024.2388643}{DOI 10.1080/07350015.2024.2388643}.
+
+Chernozhukov, V., I. Fern\'andez-Val, B. Melly, and K. W\"uthrich (2020). Generic Inference on Quantile and Quantile Effect Functions for Discrete Outcomes. \emph{Journal of the American Statistical Association} 115, 123--137. \href{https://doi.org/10.1080/01621459.2019.1611581}{DOI 10.1080/01621459.2019.1611581}.
+
+\appendix
+\chapterpage{Command and option reference}{sec:options}
+\fontsize{9.6}{12.3}\selectfont
+\renewcommand{\arraystretch}{1.03}
+The three public commands are \cmd{ddid} for estimation, \cmd{ddid\_worker} for one partition of a prepared job, and \cmd{ddid\_collect} for collection. Run \cmd{help ddid} for the complete syntax and \cmd{ereturn list} for the results of the active fit.
+
+\topic{Design and specifications}
+\begin{tabular}{@{}L{.38\linewidth}L{.56\linewidth}@{}}
+\toprule
+Options & What to specify \\\midrule
+\cmd{group()}, \cmd{time()}, \cmd{id()} & For a two-date panel, supply a time-invariant treated-group indicator, date and panel identifier.\\
+\cmd{cohort()}, \cmd{comparisons()}, \cmd{baseline()}, \cmd{controls()}, \cmd{aggregate()} & For staggered adoption, specify first treatment date, comparison group and reporting population. A row of the optional comparison matrix is (cohort, target date, baseline date). See Section~\ref{sec:cohort}.\\
+\cmd{method()}, \cmd{gvars()}, \cmd{moments()}, \cmd{pscore()} & Select estimators, G/L regressors, SG/F moment regressors and F/KW propensity regressors, respectively. \cmd{method(all)} selects the four main estimators.\\
+\cmd{sieve()}, \cmd{categorical()}, \cmd{basis()}, \cmd{structure()} & Declare continuous variables and categorical blocks for the moment and propensity bases. Use both polynomial degrees or both spline levels for complete spaces. See Section~\ref{sec:models}.\\
+\cmd{folds()}, \cmd{nocrossfit}, \cmd{varmethod()} & Regular SG/F default to two folds and residual variance estimation. For a prespecified fixed model, \cmd{nocrossfit} uses the full sample.\\
+\bottomrule
+\end{tabular}
+
+\topic{Inference and reporting}
+\begin{tabular}{@{}L{.38\linewidth}L{.56\linewidth}@{}}
+\toprule
+Options & What to specify \\\midrule
+\cmd{vce()}, \cmd{reps()}, \cmd{level()}, \cmd{seed()} & Multiplier inference with 999 draws is the default. Zero draws request point estimates. The confidence level follows Stata's current \cmd{level} setting unless specified.\\
+\cmd{band()}, \cmd{outcome()}, \cmd{qttmethod()} & Use \cmd{band(cdf)} for inversion and differencing. For regular continuous QTTs, \cmd{band(studentized)} offers direct, indirect and automatic calibration.\\
+\cmd{support()}, \cmd{finiteradius()} & Declare all possible outcome values for known-support L/F. The radius checks separation when assigning transported outcomes to categories.\\
+\cmd{grid()}, \cmd{ngrid()}, \cmd{ypercentiles()}, \cmd{yrange()} & Specify the computational outcome grid and the separate marginal inversion domains. The known-support procedure retains the complete outcome grid.\\
+\cmd{qrange()}, \cmd{quantiles()}, \cmd{qtgrid()} & Specify the QTT interval, printed percentiles and calibration mesh. If only \cmd{quantiles()} is supplied, its extreme values determine the reporting interval.\\
+\cmd{pair()}, \cmd{pairband()}, \cmd{tolerance()}, \cmd{cdftolerance()} & Request an ordered difference between two estimators and optionally assess agreement against prespecified QTT or CDF margins.\\
+\cmd{prepare}, \cmd{workers()}, \cmd{workdir()} & Freeze the estimation for separate sessions. Section~\ref{sec:workers} gives the prepare, worker and collect commands.\\
+\bottomrule
+\end{tabular}
+\label{guide-last-page}
+\end{document}

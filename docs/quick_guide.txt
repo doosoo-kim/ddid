@@ -1,0 +1,157 @@
+DDID v0.8.1 -- QUICK GUIDE
+30 November 2026. Native Stata 17 or later.
+See ddid_quick_user_guide.pdf for worked examples and ddid_user_guide.pdf for the full manual.
+
+1. Install or select the extracted package
+
+  net install ddid, from("C:/path/to/extracted/package") replace
+  discard
+  mata: mata clear
+  which ddid
+  help ddid
+
+Alternatively use adopath ++ "C:/path/to/extracted/package" followed by
+discard and mata: mata clear for the current session. An older PERSONAL copy
+can precede the PLUS installation. Installing or loading runs no analysis.
+Keep old prepared jobs with their frozen source; use fresh directories.
+
+BREAKING DEFAULT: omitted method() now means Gaussian. Use method(kw)
+explicitly to reproduce the old default; method(all) requests G, SG, L and F.
+method(gaussian sieve_gaussian), for example, requests an explicit subset.
+
+2. Prepare the design
+
+For the basic command use two dates in long panel form, a stable panel id,
+a 0/1 treated-group indicator and covariates measured before treatment.
+Repeat baseline covariate values at both dates. Outcomes may vary over time;
+the underlying economic covariates need not be intrinsically time invariant.
+The estimator targets the declared sample and comparison, not a population
+selected retrospectively to obtain a desired result.
+
+  ddid y x1 x2, group(d) time(t) id(id) method(all) reps(0)
+
+This point-estimation call does not construct confidence bands. SG/F use
+residual-based positive variance estimation and two folds by default.
+Choose nocrossfit (folds(1)) explicitly when a fixed full-sample working
+specification is appropriate. Do not expect automatic fallback after failure.
+
+3. Choose inference and report the four estimators
+
+For regular continuous outcomes:
+
+  ddid y x1 x2, group(d) time(t) id(id) method(all) ///
+      outcome(continuous) band(studentized) qttmethod(auto) ///
+      qrange(.05 .95) reps(999)
+
+Auto uses direct density-based QTT linearization for F and indirect inversion
+of the perturbed CDFs for G/SG/L. Explicit qttmethod(direct) or (indirect)
+uses the chosen calibration throughout. Both require regular quantile crossings;
+auto is not a test of those conditions. CDF inversion is the default band:
+
+  ddid y x1 x2, group(d) time(t) id(id) method(all) ///
+      outcome(continuous) band(cdf) reps(999)
+
+Choose and refine the outcome grid and percentile calibration mesh separately.
+The default 101 outcome nodes and 201 percentile nodes are numerical defaults,
+not guarantees of whole-interval accuracy. For example, qtgrid(.1(.001).9)
+with qrange(.1 .9) uses the paper's 801-point empirical percentile mesh.
+
+4. Compare Gaussian and Flexible DiD with a paired band
+
+  ddid y x1 x2, group(d) time(t) id(id) method(both) ///
+      outcome(continuous) band(studentized) qttmethod(auto) ///
+      pair(gaussian flexible) reps(999)
+
+The paired QTT is Gaussian QTT minus F QTT; the factual quantile cancels.
+Direct QTT standard errors use the fitted panel influences, with the two
+influences differenced within each panel for a paired comparison.
+Common panel multipliers determine the simultaneous critical value. Separate individual bands can
+overlap even when the paired band excludes zero. Pair order matters.
+pairband() defaults to band(); it can be specified separately. For example,
+band(cdf) pairband(studentized) is available if both counterfactual quantile
+functions are regular even when the factual distribution has atoms.
+
+If one outcome unit is a prespecified meaningful discrepancy, add tolerance(1).
+For a one-percentage-point CDF margin use cdftolerance(.01). The procedure
+assesses whether the full corresponding band lies strictly inside the margin.
+It does not select an estimator or certify correct causal identification.
+Set these margins before seeing the estimates.
+
+5. Flexible moment and propensity specifications
+
+For explicit columns:
+  ddid y x1 x2, group(d) time(t) id(id) method(all) ///
+      moments(x1 x2 x1sq x1x2 x2sq) pscore(x1 x2 x1sq x1x2 x2sq) ///
+      gvars(x1 x2) nocrossfit outcome(continuous) band(cdf)
+
+Generate the named columns beforehand. For a complete cubic B-spline space:
+  ddid y x1 x2, group(d) time(t) id(id) method(all) ///
+      sieve(x1 x2) basis(bspline) splineorder(4) mlevel(1) plevel(1) ///
+      sievebounds(0 1 0 1) nocrossfit outcome(continuous) band(cdf)
+
+The example requires both covariates within the fixed [0,1] bounds. Complete
+spaces default to reduction(none). The older automatic dimension rule is a
+sample-size heuristic, not cross-validation. See sieve_specification.txt.
+
+6. Known finite support
+
+  ddid y i.cell, group(d) time(t) id(id) method(finite_all) ///
+      outcome(discrete) support(0 1 2 3 4) band(cdf) reps(999)
+
+List the complete known common support, including zero-probability values.
+F requires saturated finite covariate cells. L also permits continuous
+covariates with its correctly specified moment/common-link assumptions.
+For L alone, use method(flexible_link) and the intended gvars() basis.
+i.cell explicitly saturates L in a categorical cell variable. Numeric cell
+with more than two values is not automatically saturated for L. Use full
+factor interactions for several categorical covariates when that is intended;
+F groups all joint covariate values automatically on its finite-support path.
+CDF calibration followed by support inversion handles quantile jumps; direct
+bootstrap of discrete QTTs is not supplied. The old jointregion/finite band
+names are rejected. Their removal does not remove known-support CDF inference.
+
+7. Outcome domains and open tails
+
+Default ypercentiles(2.5 97.5) uses each reported marginal's fitted quantiles.
+Use other percentile levels or yrange(lo hi) for fixed outcome bounds.
+qrange(.05 .95) controls a separate percentile range. Domains are frozen
+across draws and do not trim observations. CDF shaping/calibration uses the
+full computational outcome grid; the per-marginal domains restrict inversion
+and reporting. Enlarging the CDF grid can change the critical value.
+Known support always keeps all
+support points. If an ordinary-quantile bound lies beyond an unknown tail,
+that bound remains open; a numerical endpoint does not make it finite.
+Continuous point quantiles use identical linear interpolation under either
+band choice. Known-support point quantiles use step inversion. For G/SG with
+recorded discrete outcomes and no support() declaration, include the factual
+atoms in grid() if exact bracketed empirical factual quantiles are wanted;
+otherwise the factual first-crossing node is a numerical approximation.
+
+8. Eight manual Stata sessions
+
+Add these options to the desired ddid estimation call:
+  prepare workers(8) workdir("C:/research/new_ddid_job")
+
+Then in eight separate Stata windows, after selecting v0.8.1, run:
+  ddid_worker using "C:/research/new_ddid_job", worker(1)
+  ddid_worker using "C:/research/new_ddid_job", worker(2)
+  ... one worker number per window, through worker(8).
+
+When all finish:
+  ddid_collect using "C:/research/new_ddid_job"
+
+Do not run two copies of a worker. Completed verified draws are reused on
+restart; failed or corrupt draws are not silently discarded. See the worker
+and collector help for integrity checks. Old jobs keep their original code.
+
+9. Interpretation
+
+G/SG bands generally concern Gaussian-proxy targets; fixed misspecified fits
+can have shaped working targets. Causal interpretation needs the draft's
+additional conditions. Compare historical predictions on the same horizon and
+comparison-group information, including cohort mean and variance, CDF errors
+and quantile errors. The variance of an imputed cohort distribution is the
+average conditional variance PLUS the variance of the fitted conditional mean.
+Reporting both Gaussian and F estimates and their paired contrast can show
+the substantive effect of the restriction. This is not an estimator-selection
+rule. See reference_guide.txt and inference.txt for limitations and metadata.
